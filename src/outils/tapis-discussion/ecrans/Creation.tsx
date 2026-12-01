@@ -3,6 +3,7 @@ import { GrosBouton } from '../../../commun/composants/GrosBouton'
 import { EnteteApplication } from '../../../commun/composants/EnteteApplication'
 import { imageArasaac, rechercherPictogrammes, type PictoArasaac } from '../../../commun/pictos/arasaac'
 import { lireImageLocale } from '../../../commun/pictos/image-locale'
+import { importerPlusieursImages } from '../../../commun/pictos/import-plusieurs'
 import type { Image } from '../../../commun/pictos/types'
 import { Symbole } from '../composants/Symbole'
 import { JEUX_SYMBOLES, MODELES_REPONSES, TEXTES_PAR_DEFAUT, type IdJeuSymboles } from '../choix-reponses'
@@ -32,6 +33,8 @@ export function Creation({ onRetour, onLancer }: Props) {
   const [rechercheEffectuee, setRechercheEffectuee] = useState(false)
   const [erreurRecherche, setErreurRecherche] = useState('')
   const [erreurImage, setErreurImage] = useState('')
+  const [bilanImport, setBilanImport] = useState('')
+  const [fichiersIgnores, setFichiersIgnores] = useState<string[]>([])
   const [importImageEnCours, setImportImageEnCours] = useState(false)
   const [erreurPhoto, setErreurPhoto] = useState('')
   const [importPhotoEnCours, setImportPhotoEnCours] = useState(false)
@@ -84,19 +87,28 @@ export function Creation({ onRetour, onLancer }: Props) {
     setTexteProposition('')
   }
 
-  async function importerImage(evenement: ChangeEvent<HTMLInputElement>) {
-    const fichier = evenement.currentTarget.files?.[0]
+  /** Une ou plusieurs images, un dossier entier ou un fichier ZIP. */
+  async function importerImages(evenement: ChangeEvent<HTMLInputElement>) {
+    // On copie la liste AVANT de vider le champ (sinon elle disparaît).
+    const fichiers = Array.from(evenement.currentTarget.files ?? [])
     evenement.currentTarget.value = ''
-    if (!fichier) return
+    if (fichiers.length === 0) return
 
     setErreurImage('')
+    setBilanImport('')
+    setFichiersIgnores([])
     setImportImageEnCours(true)
     try {
-      const source = await lireImageLocale(fichier)
-      const libelle = fichier.name.replace(/\.[^.]+$/, '').trim() || 'Image'
-      ajouterProposition(libelle, { src: source, source: 'externe' })
+      const { images, ignores } = await importerPlusieursImages(fichiers)
+      for (const image of images) ajouterProposition(image.libelle, { src: image.src, source: 'externe' })
+      setFichiersIgnores(ignores)
+      if (images.length === 0) {
+        setErreurImage('Aucune image n’a pu être importée.')
+      } else {
+        setBilanImport(images.length === 1 ? '1 image ajoutée.' : `${images.length} images ajoutées.`)
+      }
     } catch (erreur: unknown) {
-      setErreurImage(erreur instanceof Error ? erreur.message : 'Impossible de lire cette image.')
+      setErreurImage(erreur instanceof Error ? erreur.message : 'Impossible de lire ces images.')
     } finally {
       setImportImageEnCours(false)
     }
@@ -401,18 +413,53 @@ export function Creation({ onRetour, onLancer }: Props) {
             <header className="creation__option-entete">
               <span>3</span>
               <div>
-                <h3 id="titre-image">Image</h3>
-                <p>Importez une image enregistrée sur cet appareil.</p>
+                <h3 id="titre-image">Images</h3>
+                <p>Importez une ou plusieurs images, un dossier entier ou un fichier ZIP.</p>
               </div>
             </header>
             <label className="creation__import">
-              <span>{importImageEnCours ? 'Import en cours…' : 'Choisir une image'}</span>
-              <input type="file" accept="image/*" onChange={importerImage} disabled={importImageEnCours} />
+              <span>{importImageEnCours ? 'Import en cours…' : 'Choisir des images ou un fichier ZIP'}</span>
+              <input
+                type="file"
+                accept="image/*,.zip,application/zip"
+                multiple
+                onChange={importerImages}
+                disabled={importImageEnCours}
+              />
+            </label>
+            <label className="creation__import">
+              <span>Ou choisir un dossier entier (ordinateur)</span>
+              <input
+                type="file"
+                // Attribut non standard (mais reconnu partout sur ordinateur) pour choisir un dossier.
+                {...{ webkitdirectory: '' }}
+                multiple
+                onChange={importerImages}
+                disabled={importImageEnCours}
+              />
             </label>
             <p className="creation__aide-image">
-              Téléchargez une image sur Internet puis choisissez-la ici. 5 Mo maximum ; utilisez une image que vous avez
-              le droit de réutiliser.
+              Les images sont ajoutées dans l’ordre de leur nom (« 1-foot.png », « 2-courir.png »…) et le nom du fichier
+              devient le texte sous le picto, modifiable ensuite. 5 Mo maximum par image, 100 images par import ;
+              utilisez des images que vous avez le droit de réutiliser.
             </p>
+            {bilanImport && (
+              <p className="creation__message" role="status">
+                {bilanImport}
+              </p>
+            )}
+            {fichiersIgnores.length > 0 && (
+              <details className="creation__ignores">
+                <summary>
+                  {fichiersIgnores.length === 1 ? '1 fichier ignoré' : `${fichiersIgnores.length} fichiers ignorés`}
+                </summary>
+                <ul>
+                  {fichiersIgnores.map((raison, index) => (
+                    <li key={index}>{raison}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
             {erreurImage && (
               <p className="creation__message creation__message--erreur" role="alert">
                 {erreurImage}

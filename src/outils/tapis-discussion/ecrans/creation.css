@@ -283,6 +283,24 @@
   font-weight: 700;
 }
 
+.creation__ignores {
+  color: var(--doux);
+}
+
+.creation__ignores summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.creation__ignores ul {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.9rem;
+}
+
 .creation__message--erreur {
   color: #a11b14;
 }
