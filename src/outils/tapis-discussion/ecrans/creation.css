@@ -85,6 +85,7 @@
 }
 
 .creation__reponse {
+  position: relative; /* garde le bouton radio caché DANS la carte (sinon il agrandit toute la page) */
   display: grid;
   gap: 4px;
   min-height: var(--toucher-min);
@@ -136,6 +137,7 @@
 }
 
 .creation__jeu-symboles {
+  position: relative; /* idem : bouton radio caché gardé dans la carte */
   display: flex;
   align-items: center;
   gap: 6px;
@@ -188,9 +190,10 @@
   font-size: 1.3rem;
 }
 
+/* ARASAAC sur toute la largeur (ses résultats ont besoin de place), texte et images côte à côte dessous */
 .creation__options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
   gap: 14px;
 }
@@ -315,11 +318,13 @@
   list-style: none;
 }
 
+/* Pas de boîte qui défile dans la page qui défile : au doigt, on restait coincé dedans. */
 .creation__resultats {
-  max-height: 360px;
-  grid-template-columns: 1fr;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+.creation__option:first-child {
+  grid-column: 1 / -1;
 }
 
 .creation__resultat,
