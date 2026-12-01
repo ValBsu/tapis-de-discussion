@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { Tapis } from '../types'
-import { estTermine, estUneZone, placer, propositionEnCours, propositionsDansZone } from './tapis'
+import {
+  barrer,
+  densiteZone,
+  estTermine,
+  pictosABarrer,
+  retirerBarre,
+  estUneZone,
+  placer,
+  propositionEnCours,
+  propositionsDansZone,
+} from './tapis'
 
 const image = { src: 'x.png', source: 'arasaac' as const }
 const tapis: Tapis = {
@@ -60,5 +70,42 @@ describe('estUneZone', () => {
     expect(estUneZone('neSaisPas')).toBe(true)
     expect(estUneZone('milieu')).toBe(false)
     expect(estUneZone(undefined)).toBe(false)
+  })
+})
+
+describe('densiteZone', () => {
+  it('réduit les pictos par paliers quand la zone se remplit', () => {
+    expect(densiteZone(0, 'aime')).toBe(0)
+    expect(densiteZone(4, 'aime')).toBe(0)
+    expect(densiteZone(5, 'aime')).toBe(1)
+    expect(densiteZone(9, 'aimePas')).toBe(2)
+    expect(densiteZone(30, 'aime')).toBe(3)
+    expect(densiteZone(40, 'aime')).toBe(4)
+  })
+
+  it('tasse plus vite la zone du milieu, plus petite', () => {
+    expect(densiteZone(1, 'neSaisPas')).toBe(0)
+    expect(densiteZone(2, 'neSaisPas')).toBe(1)
+    expect(densiteZone(3, 'neSaisPas')).toBe(2)
+    expect(densiteZone(6, 'neSaisPas')).toBe(3)
+    expect(densiteZone(11, 'neSaisPas')).toBe(4)
+  })
+})
+
+describe('barrer les pictos de la zone rouge', () => {
+  const placements = { foot: 'aime', courir: 'aimePas', taper: 'aimePas' } as const
+
+  it('liste les pictos rouges encore à barrer', () => {
+    expect(pictosABarrer(tapis, placements, {}).map((p) => p.id)).toEqual(['courir', 'taper'])
+    expect(pictosABarrer(tapis, placements, { taper: true }).map((p) => p.id)).toEqual(['courir'])
+    expect(pictosABarrer(tapis, placements, { courir: true, taper: true })).toEqual([])
+  })
+
+  it('barre sans modifier les anciennes barres, et peut retirer une croix', () => {
+    const avant = {}
+    const apres = barrer(avant, 'taper')
+    expect(apres).toEqual({ taper: true })
+    expect(avant).toEqual({})
+    expect(retirerBarre(apres, 'taper')).toEqual({})
   })
 })

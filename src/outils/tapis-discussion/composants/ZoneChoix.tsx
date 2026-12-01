@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useDroppable } from '@dnd-kit/core'
+import type { Densite } from '../logique/tapis'
 import type { NomSymbole, Zone } from '../types'
 import { Symbole } from './Symbole'
 
@@ -9,16 +10,24 @@ interface Props {
   titre: string
   /** Symbole en haut de la zone (ex. cœur, coche…). */
   symbole: NomSymbole
+  /** Plus la zone est remplie, plus les pictos sont petits. */
+  densite: Densite
   /** Fond légèrement flouté pendant qu'un picto est proposé. */
   flou: boolean
   children: ReactNode
 }
 
 /** Une grande zone où l'on dépose les pictos (zone de dépôt, "drop zone"). */
-export function ZoneChoix({ zone, titre, symbole, flou, children }: Props) {
+export function ZoneChoix({ zone, titre, symbole, densite, flou, children }: Props) {
   const { setNodeRef, isOver } = useDroppable({ id: zone })
   // Quand le doigt survole la zone, elle redevient nette : le jeune voit où il va poser.
-  const classes = ['zone', `zone--${zone}`, flou && !isOver ? 'zone--floue' : '', isOver ? 'zone--survol' : '']
+  const classes = [
+    'zone',
+    `zone--${zone}`,
+    `zone--densite-${densite}`,
+    flou && !isOver ? 'zone--floue' : '',
+    isOver ? 'zone--survol' : '',
+  ]
   return (
     <section ref={setNodeRef} className={classes.join(' ')} aria-label={titre}>
       <FondZone titre={titre} symbole={symbole} />

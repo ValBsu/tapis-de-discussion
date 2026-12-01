@@ -152,22 +152,7 @@
 }
 
 .zone--neSaisPas .zone__fond {
-  padding-top: 20px;
   background: var(--gris);
-}
-
-/* Zone du milieu moins haute : symbole et titre plus compacts */
-.zone--neSaisPas .zone__symbole {
-  width: 56px;
-  height: 56px;
-}
-
-.zone--neSaisPas .zone__titre {
-  font-size: 1.25rem;
-}
-
-.zone--neSaisPas .zone__pictos {
-  padding-top: 128px;
 }
 
 /* Flou léger : on garde le pouce reconnaissable pour que le jeune sache où est quoi. */
@@ -203,6 +188,125 @@
   justify-content: center;
   gap: 12px;
   overflow-y: auto; /* provisoire : si beaucoup de pictos, on peut faire défiler la zone */
+}
+
+/* ---------- Zones très remplies : pictos plus petits, par paliers ----------
+   Le niveau (zone--densite-0 à 3) dépend du nombre de pictos posés (voir densiteZone).
+   Taille minimale : image de 44 px et texte de 0,8 rem, encore lisibles à bout de bras sur iPad.
+   Au-delà, la zone défile. */
+
+/* En-tête compact (symbole à côté du titre) : libère de la place pour les pictos.
+   La zone du milieu, plus petite, l'a toujours. */
+.zone--densite-2 .zone__fond,
+.zone--densite-3 .zone__fond,
+.zone--densite-4 .zone__fond,
+.zone--neSaisPas .zone__fond {
+  flex-direction: row;
+  align-items: flex-start; /* reste en haut de la zone (sinon centré verticalement, derrière les pictos) */
+  justify-content: center;
+  gap: 8px;
+  padding: 26px 12px 0;
+}
+
+.zone--densite-2 .zone__symbole,
+.zone--densite-3 .zone__symbole,
+.zone--densite-4 .zone__symbole,
+.zone--neSaisPas .zone__symbole {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.zone--densite-2 .zone__titre,
+.zone--densite-3 .zone__titre,
+.zone--densite-4 .zone__titre,
+.zone--neSaisPas .zone__titre {
+  padding: 0;
+  margin-top: 8px; /* aligné sur le milieu du symbole */
+  text-align: left;
+  font-size: 1.2rem;
+}
+
+.zone--densite-2 .zone__pictos,
+.zone--densite-3 .zone__pictos,
+.zone--densite-4 .zone__pictos,
+.zone--neSaisPas .zone__pictos {
+  padding-top: 76px;
+}
+
+/* Niveau 1 : en-tête un peu réduit, pictos moyens */
+.zone--densite-1:not(.zone--neSaisPas) .zone__symbole {
+  width: 60px;
+  height: 60px;
+}
+
+.zone--densite-1:not(.zone--neSaisPas) .zone__titre {
+  font-size: 1.4rem;
+}
+
+.zone--densite-1:not(.zone--neSaisPas) .zone__pictos {
+  padding-top: 140px;
+}
+
+.zone--densite-1 .picto {
+  --taille-image: 72px;
+  width: 108px;
+  padding: 8px;
+}
+
+.zone--densite-1 .picto__libelle {
+  max-width: 100%;
+  font-size: 0.95rem;
+}
+
+/* Niveaux 2 et 3 : cartes de largeur fixe, texte qui passe à la ligne */
+.zone--densite-2 .zone__pictos,
+.zone--densite-3 .zone__pictos ,
+.zone--densite-4 .zone__pictos {
+  gap: 8px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.zone--densite-2 .picto {
+  --taille-image: 56px;
+  width: 92px;
+  padding: 7px;
+  border-width: 2px;
+}
+
+.zone--densite-3 .picto ,
+.zone--densite-4 .picto {
+  --taille-image: 44px;
+  width: 80px;
+  gap: 4px;
+  padding: 5px;
+  border-width: 2px;
+  border-radius: 12px;
+}
+
+.zone--densite-2 .picto__libelle,
+.zone--densite-3 .picto__libelle ,
+.zone--densite-4 .picto__libelle {
+  max-width: 100%;
+  font-size: 0.85rem;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.zone--densite-3 .picto__libelle ,
+.zone--densite-4 .picto__libelle {
+  font-size: 0.8rem;
+}
+
+/* Propositions sans image : elles rétrécissent aussi */
+.zone--densite-1 .picto--texte-seul,
+.zone--densite-2 .picto--texte-seul,
+.zone--densite-3 .picto--texte-seul ,
+.zone--densite-4 .picto--texte-seul {
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px;
 }
 
 /* ---------- Pictos ---------- */
@@ -281,6 +385,60 @@
 
 .glissable--fantome {
   opacity: 0.25;
+}
+
+/* ---------- Étape finale : la croix rouge ---------- */
+
+.croix {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border-radius: 24px;
+}
+
+.croix__dessin {
+  display: block;
+  width: clamp(110px, 13vw, 160px);
+  height: clamp(110px, 13vw, 160px);
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.2));
+}
+
+.croix--en-main {
+  transform: scale(1.1) rotate(-6deg);
+  cursor: grabbing;
+}
+
+/* Picto visé par la croix : contour jaune, comme les zones survolées */
+.glissable--vise .picto {
+  outline: 5px solid #ffd43b;
+  outline-offset: 2px;
+}
+
+.picto,
+.picto__visuel {
+  position: relative; /* pour poser la croix par-dessus */
+}
+
+.picto__visuel {
+  display: grid;
+}
+
+/* Picto barré : croix rouge sur l'image, le mot reste lisible pour en reparler au débriefing */
+.picto__croix {
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  pointer-events: none;
+  animation: pose 250ms ease-out;
+}
+
+/* Proposition sans image : la croix couvre la carte, en transparence pour laisser lire le mot */
+.picto__croix--texte {
+  inset: 6%;
+  width: 88%;
+  height: 88%;
+  opacity: 0.75;
 }
 
 /* ---------- Encart de la question ---------- */
@@ -411,8 +569,9 @@
     gap: 3mm;
   }
 
+  /* Picto(s) pas encore rangé(s) en haut s'il y en a, zone du milieu en dessous */
   #racine > .tapis > .tapis__impression .tapis__colonne-milieu {
-    grid-template-rows: minmax(0, 1fr) 45mm;
+    grid-template-rows: auto minmax(45mm, 1fr);
     gap: 3mm;
   }
 
@@ -423,6 +582,26 @@
     justify-content: center;
     gap: 2mm;
     padding: 2mm;
+    overflow: hidden;
+  }
+
+  /* Zones du récapitulatif : symbole et titre plus petits pour laisser la place aux pictos posés */
+  #racine > .tapis > .tapis__impression .zone__fond {
+    padding-top: 3mm;
+  }
+
+  #racine > .tapis > .tapis__impression .zone__symbole {
+    width: 12mm;
+    height: 12mm;
+  }
+
+  #racine > .tapis > .tapis__impression .zone__titre {
+    font-size: 13pt;
+  }
+
+  #racine > .tapis > .tapis__impression .zone__pictos {
+    padding: 30mm 2mm 2mm; /* sous le symbole et un titre sur deux lignes */
+    gap: 2mm;
     overflow: hidden;
   }
 
@@ -450,5 +629,110 @@
     min-width: 28mm;
     min-height: 18mm;
     align-content: center;
+  }
+
+  /* Récapitulatif PDF : mêmes paliers que sur l'écran, en millimètres.
+     Minimum : image de 8 mm et texte de 6,5 pt. */
+  #racine > .tapis > .tapis__impression :is(.zone--densite-2, .zone--densite-3, .zone--densite-4, .zone--neSaisPas) .zone__fond {
+    padding: 3mm 2mm 0;
+    align-items: flex-start;
+    gap: 2mm;
+  }
+
+  #racine > .tapis > .tapis__impression :is(.zone--densite-2, .zone--densite-3, .zone--densite-4, .zone--neSaisPas) .zone__symbole {
+    width: 8mm;
+    height: 8mm;
+  }
+
+  #racine > .tapis > .tapis__impression :is(.zone--densite-2, .zone--densite-3, .zone--densite-4, .zone--neSaisPas) .zone__titre {
+    margin-top: 1.5mm;
+    font-size: 11pt;
+  }
+
+  #racine > .tapis > .tapis__impression :is(.zone--densite-2, .zone--densite-3, .zone--densite-4, .zone--neSaisPas) .zone__pictos {
+    padding-top: 14mm;
+  }
+
+  #racine > .tapis > .tapis__impression .zone--densite-1 .picto {
+    width: 26mm;
+    max-width: 26mm;
+  }
+
+  #racine > .tapis > .tapis__impression .zone--densite-1 .picto img,
+  #racine > .tapis > .tapis__impression .zone--densite-1 .picto__secours {
+    width: 12mm;
+    height: 12mm;
+  }
+
+  #racine > .tapis > .tapis__impression .zone--densite-1 .picto__libelle {
+    max-width: 100%;
+    font-size: 7.5pt;
+  }
+
+  #racine > .tapis > .tapis__impression .zone--densite-2 .picto {
+    width: 21mm;
+    max-width: 21mm;
+    padding: 1mm;
+  }
+
+  #racine > .tapis > .tapis__impression .zone--densite-2 .picto img,
+  #racine > .tapis > .tapis__impression .zone--densite-2 .picto__secours {
+    width: 10mm;
+    height: 10mm;
+  }
+
+  #racine > .tapis > .tapis__impression .zone--densite-2 .picto__libelle {
+    max-width: 100%;
+    font-size: 7pt;
+  }
+
+  #racine > .tapis > .tapis__impression .zone--densite-3 .zone__pictos {
+    gap: 1.5mm;
+  }
+
+  #racine > .tapis > .tapis__impression .zone--densite-3 .picto {
+    width: 15.5mm;
+    max-width: 15.5mm;
+    padding: 1mm;
+    gap: 0.5mm;
+  }
+
+  #racine > .tapis > .tapis__impression .zone--densite-3 .picto img,
+  #racine > .tapis > .tapis__impression .zone--densite-3 .picto__secours {
+    width: 8mm;
+    height: 8mm;
+  }
+
+  #racine > .tapis > .tapis__impression .zone--densite-3 .picto__libelle {
+    max-width: 100%;
+    font-size: 6.5pt;
+  }
+
+  #racine > .tapis > .tapis__impression :is(.zone--densite-1, .zone--densite-2, .zone--densite-3, .zone--densite-4) .picto--texte-seul {
+    min-width: 0;
+    min-height: 10mm;
+  }
+
+  /* Niveau 4 (plus de 30 pictos dans une zone) : uniquement pour tenir sur la page */
+  #racine > .tapis > .tapis__impression .zone--densite-4 .zone__pictos {
+    gap: 1.2mm;
+  }
+
+  #racine > .tapis > .tapis__impression .zone--densite-4 .picto {
+    width: 12.5mm;
+    max-width: 12.5mm;
+    padding: 0.8mm;
+    gap: 0.4mm;
+  }
+
+  #racine > .tapis > .tapis__impression .zone--densite-4 .picto img,
+  #racine > .tapis > .tapis__impression .zone--densite-4 .picto__secours {
+    width: 6.5mm;
+    height: 6.5mm;
+  }
+
+  #racine > .tapis > .tapis__impression .zone--densite-4 .picto__libelle {
+    max-width: 100%;
+    font-size: 6pt;
   }
 }

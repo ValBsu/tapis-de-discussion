@@ -2,7 +2,7 @@
 // Une fonction pure reçoit des données et en renvoie de nouvelles,
 // sans rien modifier autour d'elle : on peut donc la tester facilement.
 
-import type { Placements, Proposition, Tapis, Zone } from '../types'
+import type { Barres, Placements, Proposition, Tapis, Zone } from '../types'
 
 /** Pose (ou repose) une proposition dans une zone. Renvoie de NOUVEAUX placements. */
 export function placer(placements: Placements, idProposition: string, zone: Zone): Placements {
@@ -28,4 +28,41 @@ export function estTermine(tapis: Tapis, placements: Placements): boolean {
 /** Vérifie qu'une valeur reçue du glisser-déposer est bien une zone (sécurité). */
 export function estUneZone(valeur: unknown): valeur is Zone {
   return valeur === 'aime' || valeur === 'neSaisPas' || valeur === 'aimePas'
+}
+
+/** Niveau de « tassement » d'une zone : plus il y a de pictos, plus ils sont petits (0 = taille normale). */
+export type Densite = 0 | 1 | 2 | 3 | 4
+
+/**
+ * La zone du milieu est plus petite (moitié de colonne étroite) : elle se tasse trois fois plus vite.
+ * Seuils choisis pour un iPad : au-delà du niveau 3, la zone défile.
+ * Le niveau 4 ne sert qu'au PDF (sur l'écran, il ressemble au niveau 3).
+ */
+export function densiteZone(nombreDePictos: number, zone: Zone): Densite {
+  const charge = zone === 'neSaisPas' ? nombreDePictos * 3 : nombreDePictos
+  if (charge <= 4) return 0
+  if (charge <= 8) return 1
+  if (charge <= 15) return 2
+  if (charge <= 30) return 3
+  return 4
+}
+
+// ---------- Étape finale : barrer les pictos de la zone rouge ----------
+
+/** Barre un picto (croix rouge). Renvoie de NOUVELLES barres. */
+export function barrer(barres: Barres, idProposition: string): Barres {
+  if (barres[idProposition]) return barres
+  return { ...barres, [idProposition]: true }
+}
+
+/** Enlève la croix d'un picto (quand il quitte la zone rouge). */
+export function retirerBarre(barres: Barres, idProposition: string): Barres {
+  if (!barres[idProposition]) return barres
+  const { [idProposition]: _retire, ...reste } = barres
+  return reste
+}
+
+/** Pictos de la zone rouge pas encore barrés. L'étape de la croix dure tant qu'il en reste. */
+export function pictosABarrer(tapis: Tapis, placements: Placements, barres: Barres): Proposition[] {
+  return propositionsDansZone(tapis, placements, 'aimePas').filter((proposition) => !barres[proposition.id])
 }

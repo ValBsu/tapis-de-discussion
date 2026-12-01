@@ -53,5 +53,8 @@ export interface Tapis {
   propositions: Proposition[]
 }
 
+/** Pictos de la zone rouge que le jeune a barrés avec la croix : identifiant → true. */
+export type Barres = Readonly<Record<string, true>>
+
 /** Où chaque proposition a été posée : identifiant → zone. Absent = pas encore posée. */
 export type Placements = Readonly<Record<string, Zone>>
