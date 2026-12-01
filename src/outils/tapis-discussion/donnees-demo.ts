@@ -2,9 +2,12 @@
 // Les numéros sont de vrais pictos ARASAAC (vérifiés sur l'API le 24/11/2026).
 
 import { imageArasaac } from '../../commun/pictos/arasaac'
+import { JEUX_SYMBOLES, MODELES_REPONSES } from './choix-reponses'
 import type { Tapis } from './types'
 
 export const TAPIS_DEMO: Tapis = {
+  textesZones: MODELES_REPONSES.find((modele) => modele.id === 'droit')?.textes,
+  symbolesZones: JEUX_SYMBOLES.autorise,
   question: { texte: 'Sur la cour, est-ce que j’ai le droit ?', image: imageArasaac(33064) },
   propositions: [
     { id: 'foot', libelle: 'Jouer au foot', image: imageArasaac(16743) },

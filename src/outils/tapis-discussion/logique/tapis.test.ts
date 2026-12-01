@@ -41,10 +41,12 @@ describe('placer', () => {
 
 describe('propositionsDansZone et estTermine', () => {
   it('range chaque proposition dans la bonne zone', () => {
-    const placements = { foot: 'aime', taper: 'aimePas' } as const
+    const placements = { foot: 'aime', courir: 'neSaisPas', taper: 'aimePas' } as const
     expect(propositionsDansZone(tapis, placements, 'aime').map((p) => p.id)).toEqual(['foot'])
+    expect(propositionsDansZone(tapis, placements, 'neSaisPas').map((p) => p.id)).toEqual(['courir'])
     expect(propositionsDansZone(tapis, placements, 'aimePas').map((p) => p.id)).toEqual(['taper'])
-    expect(estTermine(tapis, placements)).toBe(false)
+    expect(estTermine(tapis, placements)).toBe(true)
+    expect(estTermine(tapis, { foot: 'aime' })).toBe(false)
   })
 
   it('considère un tapis vide comme terminé (pas de blocage)', () => {
@@ -55,6 +57,7 @@ describe('propositionsDansZone et estTermine', () => {
 describe('estUneZone', () => {
   it('refuse tout ce qui n’est pas une zone', () => {
     expect(estUneZone('aime')).toBe(true)
+    expect(estUneZone('neSaisPas')).toBe(true)
     expect(estUneZone('milieu')).toBe(false)
     expect(estUneZone(undefined)).toBe(false)
   })

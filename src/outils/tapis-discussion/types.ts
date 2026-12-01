@@ -3,8 +3,32 @@
 
 import type { Image } from '../../commun/pictos/types'
 
-/** Les deux côtés du tapis. */
-export type Zone = 'aime' | 'aimePas'
+/** Les trois zones du tapis : j'aime | je ne sais pas (au milieu) | j'aime pas. */
+export type Zone = 'aime' | 'neSaisPas' | 'aimePas'
+
+/** Le texte affiché dans chaque zone (ex. « J’ai le droit » / « Je ne sais pas » / « Je n’ai pas le droit »). */
+export type TextesZones = Readonly<Record<Zone, string>>
+
+/** Les symboles possibles en haut d'une zone (voir composants/Symbole.tsx). */
+export type NomSymbole =
+  | 'pouceHaut'
+  | 'pouceBas'
+  | 'coeur'
+  | 'coeurBarre'
+  | 'coche'
+  | 'croix'
+  | 'interdit'
+  | 'etoile'
+  | 'demiEtoile'
+  | 'etoileVide'
+  | 'visageContent'
+  | 'visageNeutre'
+  | 'visageTriste'
+  | 'visagePeur'
+  | 'question'
+
+/** Le symbole de chaque zone (ex. cœur / point d'interrogation / cœur barré). */
+export type SymbolesZones = Readonly<Record<Zone, NomSymbole>>
 
 /** Une proposition que le jeune va ranger (ex. « jouer au foot »). */
 export interface Proposition {
@@ -19,6 +43,10 @@ export interface Tapis {
     texte: string
     image?: Image
   }
+  /** Texte des zones. Absent = « J’aime » / « Je ne sais pas » / « J’aime pas ». */
+  textesZones?: TextesZones
+  /** Symboles des zones. Absent = pouce levé / point d'interrogation / pouce baissé. */
+  symbolesZones?: SymbolesZones
   /** Photo du jeune (facultative dans la maquette). */
   photoJeune?: string
   /** Dans l'ordre où elles seront proposées. */

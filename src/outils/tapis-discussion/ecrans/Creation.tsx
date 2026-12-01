@@ -4,7 +4,9 @@ import { EnteteApplication } from '../../../commun/composants/EnteteApplication'
 import { imageArasaac, rechercherPictogrammes, type PictoArasaac } from '../../../commun/pictos/arasaac'
 import { lireImageLocale } from '../../../commun/pictos/image-locale'
 import type { Image } from '../../../commun/pictos/types'
-import type { Proposition, Tapis } from '../types'
+import { Symbole } from '../composants/Symbole'
+import { JEUX_SYMBOLES, MODELES_REPONSES, TEXTES_PAR_DEFAUT, type IdJeuSymboles } from '../choix-reponses'
+import type { Proposition, SymbolesZones, Tapis, TextesZones } from '../types'
 import './creation.css'
 
 interface Props {
@@ -18,6 +20,10 @@ export function Creation({ onRetour, onLancer }: Props) {
   const [question, setQuestion] = useState('')
   const [imageQuestion, setImageQuestion] = useState<Image | undefined>()
   const [photoJeune, setPhotoJeune] = useState<string>()
+  /** Identifiant d'un modèle de réponses, ou « autre » pour des textes libres. */
+  const [idReponses, setIdReponses] = useState(MODELES_REPONSES[0].id)
+  const [symbolesLibres, setSymbolesLibres] = useState<IdJeuSymboles>('pouces')
+  const [textesLibres, setTextesLibres] = useState<TextesZones>({ aime: '', neSaisPas: 'Je ne sais pas', aimePas: '' })
   const [texteProposition, setTexteProposition] = useState('')
   const [terme, setTerme] = useState('')
   const [resultats, setResultats] = useState<PictoArasaac[]>([])
@@ -118,12 +124,36 @@ export function Creation({ onRetour, onLancer }: Props) {
     )
   }
 
+  const textesLibresComplets = Boolean(
+    textesLibres.aime.trim() && textesLibres.neSaisPas.trim() && textesLibres.aimePas.trim(),
+  )
+  const reponsesValides = idReponses !== 'autre' || textesLibresComplets
+
+  function textesChoisis(): TextesZones {
+    if (idReponses === 'autre') {
+      return {
+        aime: textesLibres.aime.trim(),
+        neSaisPas: textesLibres.neSaisPas.trim(),
+        aimePas: textesLibres.aimePas.trim(),
+      }
+    }
+    return MODELES_REPONSES.find((modele) => modele.id === idReponses)?.textes ?? TEXTES_PAR_DEFAUT
+  }
+
+  function symbolesChoisis(): SymbolesZones {
+    if (idReponses === 'autre') return JEUX_SYMBOLES[symbolesLibres]
+    const modele = MODELES_REPONSES.find((m) => m.id === idReponses)
+    return JEUX_SYMBOLES[modele?.symboles ?? 'pouces']
+  }
+
   function lancerTapis() {
     const texte = question.trim()
-    if (!texte || propositions.length === 0) return
+    if (!texte || propositions.length === 0 || !reponsesValides) return
 
     onLancer({
       question: { texte, ...(imageQuestion ? { image: imageQuestion } : {}) },
+      textesZones: textesChoisis(),
+      symbolesZones: symbolesChoisis(),
       ...(photoJeune ? { photoJeune } : {}),
       propositions,
     })
@@ -155,16 +185,9 @@ export function Creation({ onRetour, onLancer }: Props) {
         <div className="creation__photo">
           <label className="creation__import">
             <span>Photo du jeune (facultative)</span>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={importerPhoto}
-              disabled={importPhotoEnCours}
-            />
+            <input type="file" accept="image/*" onChange={importerPhoto} disabled={importPhotoEnCours} />
           </label>
-          <p className="creation__aide-image">
-            La photo reste sur cet appareil et apparaît en haut du tapis.
-          </p>
+          <p className="creation__aide-image">La photo reste sur cet appareil et apparaît en haut du tapis.</p>
           {importPhotoEnCours && <p className="creation__message">Import de la photo…</p>}
           {erreurPhoto && (
             <p className="creation__message creation__message--erreur" role="alert">
@@ -191,8 +214,97 @@ export function Creation({ onRetour, onLancer }: Props) {
         )}
       </section>
 
+      <section className="creation__section" aria-labelledby="titre-reponses">
+        <h2 id="titre-reponses">2. Les réponses du tapis</h2>
+        <p className="creation__message">Texte des zones : à gauche (vert), au milieu, à droite (rouge).</p>
+        <div className="creation__reponses" role="radiogroup" aria-labelledby="titre-reponses">
+          {MODELES_REPONSES.map((modele) => (
+            <label
+              key={modele.id}
+              className={`creation__reponse ${idReponses === modele.id ? 'creation__reponse--choisie' : ''}`}
+            >
+              <input
+                type="radio"
+                name="reponses"
+                value={modele.id}
+                checked={idReponses === modele.id}
+                onChange={() => setIdReponses(modele.id)}
+              />
+              <span className="creation__reponse-vert">
+                <Symbole nom={JEUX_SYMBOLES[modele.symboles].aime} className="creation__symbole" />
+                {modele.textes.aime}
+              </span>
+              <span className="creation__reponse-milieu">
+                <Symbole nom={JEUX_SYMBOLES[modele.symboles].neSaisPas} className="creation__symbole" />
+                {modele.textes.neSaisPas}
+              </span>
+              <span className="creation__reponse-rouge">
+                <Symbole nom={JEUX_SYMBOLES[modele.symboles].aimePas} className="creation__symbole" />
+                {modele.textes.aimePas}
+              </span>
+            </label>
+          ))}
+          <label className={`creation__reponse ${idReponses === 'autre' ? 'creation__reponse--choisie' : ''}`}>
+            <input
+              type="radio"
+              name="reponses"
+              value="autre"
+              checked={idReponses === 'autre'}
+              onChange={() => setIdReponses('autre')}
+            />
+            <span>Autre : j’écris mes réponses</span>
+          </label>
+        </div>
+        {idReponses === 'autre' && (
+          <div className="creation__reponses-libres">
+            {(
+              [
+                ['aime', 'Zone verte (gauche)', 'Ex. : Je suis d’accord'],
+                ['neSaisPas', 'Zone du milieu', 'Ex. : Je ne sais pas'],
+                ['aimePas', 'Zone rouge (droite)', 'Ex. : Je ne suis pas d’accord'],
+              ] as const
+            ).map(([zone, etiquette, exemple]) => (
+              <label className="creation__champ" key={zone}>
+                {etiquette}
+                <input
+                  value={textesLibres[zone]}
+                  onChange={(evenement) => {
+                    const valeur = evenement.target.value
+                    setTextesLibres((actuels) => ({ ...actuels, [zone]: valeur }))
+                  }}
+                  placeholder={exemple}
+                  maxLength={40}
+                />
+              </label>
+            ))}
+          </div>
+        )}
+        {idReponses === 'autre' && (
+          <div className="creation__jeux-symboles" role="radiogroup" aria-label="Symboles des zones">
+            <span>Symboles :</span>
+            {(Object.keys(JEUX_SYMBOLES) as IdJeuSymboles[]).map((id) => (
+              <label
+                key={id}
+                className={`creation__jeu-symboles ${symbolesLibres === id ? 'creation__reponse--choisie' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="symboles"
+                  value={id}
+                  checked={symbolesLibres === id}
+                  onChange={() => setSymbolesLibres(id)}
+                />
+                <Symbole nom={JEUX_SYMBOLES[id].aime} className="creation__symbole creation__reponse-vert" />
+                <Symbole nom={JEUX_SYMBOLES[id].neSaisPas} className="creation__symbole creation__reponse-milieu" />
+                <Symbole nom={JEUX_SYMBOLES[id].aimePas} className="creation__symbole creation__reponse-rouge" />
+              </label>
+            ))}
+          </div>
+        )}
+      </section>
+
       <section className="creation__ajout" aria-labelledby="titre-ajout">
-        <h2 id="titre-ajout">2. Ajouter des propositions</h2>
+        <h2 id="titre-ajout">3. Ajouter des propositions</h2>
         <div className="creation__options">
           <article className="creation__option" aria-labelledby="titre-arasaac">
             <header className="creation__option-entete">
@@ -295,16 +407,11 @@ export function Creation({ onRetour, onLancer }: Props) {
             </header>
             <label className="creation__import">
               <span>{importImageEnCours ? 'Import en cours…' : 'Choisir une image'}</span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={importerImage}
-                disabled={importImageEnCours}
-              />
+              <input type="file" accept="image/*" onChange={importerImage} disabled={importImageEnCours} />
             </label>
             <p className="creation__aide-image">
-              Téléchargez une image sur Internet puis choisissez-la ici. 5 Mo maximum ; utilisez une
-              image que vous avez le droit de réutiliser.
+              Téléchargez une image sur Internet puis choisissez-la ici. 5 Mo maximum ; utilisez une image que vous avez
+              le droit de réutiliser.
             </p>
             {erreurImage && (
               <p className="creation__message creation__message--erreur" role="alert">
@@ -316,7 +423,7 @@ export function Creation({ onRetour, onLancer }: Props) {
       </section>
 
       <section className="creation__section" aria-labelledby="titre-selection">
-        <h2 id="titre-selection">3. Propositions du tapis ({propositions.length})</h2>
+        <h2 id="titre-selection">4. Propositions du tapis ({propositions.length})</h2>
         {propositions.length === 0 ? (
           <p className="creation__message">Aucune proposition ajoutée pour le moment.</p>
         ) : (
@@ -341,9 +448,7 @@ export function Creation({ onRetour, onLancer }: Props) {
                 <button
                   type="button"
                   onClick={() =>
-                    setPropositions((actuelles) =>
-                      actuelles.filter((element) => element.id !== proposition.id),
-                    )
+                    setPropositions((actuelles) => actuelles.filter((element) => element.id !== proposition.id))
                   }
                   aria-label={`Supprimer ${proposition.libelle}`}
                 >
@@ -356,7 +461,7 @@ export function Creation({ onRetour, onLancer }: Props) {
       </section>
 
       <footer className="creation__pied">
-        <GrosBouton onClick={lancerTapis} disabled={!question.trim() || propositions.length === 0}>
+        <GrosBouton onClick={lancerTapis} disabled={!question.trim() || propositions.length === 0 || !reponsesValides}>
           Créer et utiliser le tapis
         </GrosBouton>
       </footer>

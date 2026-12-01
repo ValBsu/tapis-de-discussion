@@ -27,5 +27,5 @@ export function estTermine(tapis: Tapis, placements: Placements): boolean {
 
 /** Vérifie qu'une valeur reçue du glisser-déposer est bien une zone (sécurité). */
 export function estUneZone(valeur: unknown): valeur is Zone {
-  return valeur === 'aime' || valeur === 'aimePas'
+  return valeur === 'aime' || valeur === 'neSaisPas' || valeur === 'aimePas'
 }

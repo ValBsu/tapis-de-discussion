@@ -76,6 +76,108 @@
   object-fit: cover;
 }
 
+/* ---------- Choix des réponses du tapis ---------- */
+
+.creation__reponses {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.creation__reponse {
+  display: grid;
+  gap: 4px;
+  min-height: var(--toucher-min);
+  padding: 12px 14px;
+  background: #fff;
+  border: 2px solid var(--bord);
+  border-radius: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.creation__reponse input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.creation__reponse:has(input:focus-visible) {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.creation__reponse--choisie {
+  border-color: var(--vert-fonce);
+  box-shadow: 0 0 0 2px var(--vert-fonce);
+  background: var(--vert-clair);
+}
+
+.creation__reponse-vert,
+.creation__reponse-milieu,
+.creation__reponse-rouge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.creation__symbole {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+
+.creation__jeux-symboles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+
+.creation__jeu-symboles {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--toucher-min);
+  padding: 8px 12px;
+  background: #fff;
+  border: 2px solid var(--bord);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.creation__jeu-symboles input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.creation__jeu-symboles:has(input:focus-visible) {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.creation__reponse-vert {
+  color: var(--vert);
+}
+
+.creation__reponse-milieu {
+  color: var(--doux);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.creation__reponse-rouge {
+  color: var(--rouge);
+}
+
+.creation__reponses-libres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
 .creation__ajout {
   display: grid;
   gap: 14px;

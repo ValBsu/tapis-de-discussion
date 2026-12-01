@@ -16,6 +16,7 @@ import { EncartQuestion } from '../composants/EncartQuestion'
 import { FondZone, ZoneChoix } from '../composants/ZoneChoix'
 import { estTermine, estUneZone, placer, propositionEnCours, propositionsDansZone } from '../logique/tapis'
 import type { Placements, Tapis, Zone } from '../types'
+import { SYMBOLES_PAR_DEFAUT, TEXTES_PAR_DEFAUT } from '../choix-reponses'
 import '../tapis.css'
 
 interface Props {
@@ -32,6 +33,8 @@ export function Utilisation({ tapis, onTerminer }: Props) {
   // Le glisser ne démarre qu'après 8 px de mouvement : un simple effleurement ne déplace rien.
   const capteurs = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }))
 
+  const textes = tapis.textesZones ?? TEXTES_PAR_DEFAUT
+  const symboles = tapis.symbolesZones ?? SYMBOLES_PAR_DEFAUT
   const enCours = propositionEnCours(tapis, placements)
   const termine = estTermine(tapis, placements)
   const pictoEnMain = tapis.propositions.find((p) => p.id === idEnMain)
@@ -83,27 +86,34 @@ export function Utilisation({ tapis, onTerminer }: Props) {
         </header>
 
         <div className="tapis__milieu">
-          <ZoneChoix zone="aime" flou={!termine}>
+          <ZoneChoix zone="aime" titre={textes.aime} symbole={symboles.aime} flou={!termine}>
             {contenuZone('aime')}
           </ZoneChoix>
 
-          {/* Couloir central neutre : le picto proposé n'est dans aucune zone tant qu'on ne l'a pas glissé. */}
-          <div className="tapis__centre">
-            {enCours && (
-              <div key={enCours.id} className="apparition">
-                <PictoGlissable proposition={enCours} taille="grande" enMain={enCours.id === idEnMain} />
-              </div>
-            )}
-            {termine && (
-              <div className="tapis__fin apparition">
-                <GrosBouton variante="secondaire" onClick={onTerminer}>
-                  Terminer
-                </GrosBouton>
-              </div>
-            )}
+          {/* Colonne du milieu : en haut le picto proposé (dans aucune zone tant qu'on ne l'a pas glissé),
+              en bas la zone « Je ne sais pas ». */}
+          <div className="tapis__colonne-milieu">
+            <div className="tapis__centre">
+              {enCours && (
+                <div key={enCours.id} className="apparition">
+                  <PictoGlissable proposition={enCours} taille="grande" enMain={enCours.id === idEnMain} />
+                </div>
+              )}
+              {termine && (
+                <div className="tapis__fin apparition">
+                  <GrosBouton variante="secondaire" onClick={onTerminer}>
+                    Terminer
+                  </GrosBouton>
+                </div>
+              )}
+            </div>
+
+            <ZoneChoix zone="neSaisPas" titre={textes.neSaisPas} symbole={symboles.neSaisPas} flou={!termine}>
+              {contenuZone('neSaisPas')}
+            </ZoneChoix>
           </div>
 
-          <ZoneChoix zone="aimePas" flou={!termine}>
+          <ZoneChoix zone="aimePas" titre={textes.aimePas} symbole={symboles.aimePas} flou={!termine}>
             {contenuZone('aimePas')}
           </ZoneChoix>
         </div>
@@ -125,19 +135,26 @@ export function Utilisation({ tapis, onTerminer }: Props) {
           </header>
 
           <div className="tapis__milieu">
-            <section className="zone zone--aime" aria-label="J’aime">
-              <FondZone zone="aime" />
+            <section className="zone zone--aime" aria-label={textes.aime}>
+              <FondZone titre={textes.aime} symbole={symboles.aime} />
               <div className="zone__pictos" />
             </section>
 
-            <div className="tapis__centre tapis__centre--impression">
-              {tapis.propositions.map((proposition) => (
-                <CartePicto key={proposition.id} proposition={proposition} />
-              ))}
+            <div className="tapis__colonne-milieu">
+              <div className="tapis__centre tapis__centre--impression">
+                {tapis.propositions.map((proposition) => (
+                  <CartePicto key={proposition.id} proposition={proposition} />
+                ))}
+              </div>
+
+              <section className="zone zone--neSaisPas" aria-label={textes.neSaisPas}>
+                <FondZone titre={textes.neSaisPas} symbole={symboles.neSaisPas} />
+                <div className="zone__pictos" />
+              </section>
             </div>
 
-            <section className="zone zone--aimePas" aria-label="J’aime pas">
-              <FondZone zone="aimePas" />
+            <section className="zone zone--aimePas" aria-label={textes.aimePas}>
+              <FondZone titre={textes.aimePas} symbole={symboles.aimePas} />
               <div className="zone__pictos" />
             </section>
           </div>

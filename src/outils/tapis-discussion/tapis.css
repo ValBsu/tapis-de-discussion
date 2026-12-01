@@ -66,10 +66,18 @@
   box-shadow: none;
 }
 
-/* Trois colonnes : zone verte | couloir neutre | zone rouge */
+/* Trois colonnes : zone verte | milieu (picto proposé + « je ne sais pas ») | zone rouge */
 .tapis__milieu {
   display: grid;
-  grid-template-columns: 1fr minmax(190px, 22%) 1fr;
+  grid-template-columns: 1fr minmax(220px, 26%) 1fr;
+  gap: 12px;
+  min-height: 0;
+}
+
+/* Colonne du milieu : en haut le picto proposé, en bas la zone « Je ne sais pas » */
+.tapis__colonne-milieu {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
   min-height: 0;
 }
@@ -77,6 +85,7 @@
 .tapis__centre {
   display: grid;
   place-items: center;
+  min-height: 0;
 }
 
 .tapis__fin {
@@ -123,12 +132,42 @@
   transition: filter 400ms ease;
 }
 
+/* Carte blanche avec un contour et un pouce de la couleur de la zone */
+.zone--aime {
+  border: 5px solid var(--vert);
+}
+
 .zone--aime .zone__fond {
-  background: var(--vert);
+  color: var(--vert);
+  background: var(--carte);
+}
+
+.zone--aimePas {
+  border: 5px solid var(--rouge);
 }
 
 .zone--aimePas .zone__fond {
-  background: var(--rouge);
+  color: var(--rouge);
+  background: var(--carte);
+}
+
+.zone--neSaisPas .zone__fond {
+  padding-top: 20px;
+  background: var(--gris);
+}
+
+/* Zone du milieu moins haute : symbole et titre plus compacts */
+.zone--neSaisPas .zone__symbole {
+  width: 56px;
+  height: 56px;
+}
+
+.zone--neSaisPas .zone__titre {
+  font-size: 1.25rem;
+}
+
+.zone--neSaisPas .zone__pictos {
+  padding-top: 128px;
 }
 
 /* Flou léger : on garde le pouce reconnaissable pour que le jeune sache où est quoi. */
@@ -140,12 +179,15 @@
   outline-color: #ffd43b;
 }
 
-.zone__pouce {
+.zone__symbole {
   width: 84px;
   height: 84px;
 }
 
 .zone__titre {
+  padding: 0 24px; /* les textes longs passent à la ligne sans toucher les bords */
+  text-align: center;
+  line-height: 1.1;
   font-size: 1.6rem;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -154,7 +196,7 @@
 .zone__pictos {
   position: relative; /* au-dessus du fond : les pictos posés restent nets */
   height: 100%;
-  padding: 150px 16px 16px;
+  padding: 180px 16px 16px; /* sous le pouce et un titre sur deux lignes */
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
@@ -296,7 +338,7 @@
 /* iPad tenu à la verticale : couloir central plus étroit */
 @media (orientation: portrait) {
   .tapis__milieu {
-    grid-template-columns: 1fr minmax(170px, 26%) 1fr;
+    grid-template-columns: 1fr minmax(190px, 30%) 1fr;
   }
 }
 
@@ -366,6 +408,11 @@
   #racine > .tapis > .tapis__impression .tapis__milieu {
     min-height: 0;
     grid-template-columns: minmax(0, 1fr) minmax(60mm, 28%) minmax(0, 1fr);
+    gap: 3mm;
+  }
+
+  #racine > .tapis > .tapis__impression .tapis__colonne-milieu {
+    grid-template-rows: minmax(0, 1fr) 45mm;
     gap: 3mm;
   }
 
