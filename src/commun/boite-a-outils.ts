@@ -14,13 +14,13 @@ export function cameFromToolbox(): boolean {
   if (cached !== undefined) return cached
   cached = false
   try {
-    const url = new URL(window.location.href)
+    const url = new URL(location.href)
     if (url.searchParams.has(PARAM)) {
-      window.localStorage.setItem(KEY, '1')
+      localStorage.setItem(KEY, '1')
       url.searchParams.delete(PARAM)
-      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+      history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`)
     }
-    cached = window.localStorage.getItem(KEY) === '1'
+    cached = localStorage.getItem(KEY) === '1'
   } catch {
     /* stockage indisponible : pas de bouton */
   }
