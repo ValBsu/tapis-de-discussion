@@ -82,6 +82,37 @@
   cursor: pointer;
 }
 
+.app-entete__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Retour à la boîte à outils (visible seulement depuis le portail interne). */
+.app-entete__boite {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px;
+  color: #fff;
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.app-entete__boite:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.app-entete__boite:focus-visible {
+  outline: 3px solid #8ee0b8;
+  outline-offset: 2px;
+}
+
 .accueil__hero {
   min-height: 380px;
   display: flex;
@@ -148,6 +179,17 @@
   .app-entete__icone {
     width: 42px;
     height: 42px;
+  }
+
+  .app-entete__boite {
+    min-height: 44px;
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .app-entete__boite-texte {
+    display: none;
   }
 
   .app-entete__retour {
