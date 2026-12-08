@@ -5,13 +5,12 @@ import { ATTRIBUTION_ARASAAC } from '../commun/pictos/arasaac'
 
 interface Props {
   onNouveauTapis: () => void
-  onDemo: () => void
   /** Une séance a été quittée en cours de route : on propose de la reprendre. */
   reprise?: { question: string; onReprendre: () => void }
 }
 
 /** Écran d'accueil : la liste des outils de la boîte. */
-export function Accueil({ onNouveauTapis, onDemo, reprise }: Props) {
+export function Accueil({ onNouveauTapis, reprise }: Props) {
   return (
     <main className="page accueil">
       <EnteteApplication />
@@ -40,9 +39,6 @@ export function Accueil({ onNouveauTapis, onDemo, reprise }: Props) {
         </div>
         <div className="outil__actions">
           <GrosBouton onClick={onNouveauTapis}>Créer un tapis</GrosBouton>
-          <GrosBouton variante="secondaire" onClick={onDemo}>
-            Voir la démo
-          </GrosBouton>
         </div>
       </section>
 

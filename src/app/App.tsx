@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { preparerVoix } from '../commun/voix'
-import { Creation, TAPIS_DEMO, Utilisation } from '../outils/tapis-discussion'
+import { Creation, Utilisation } from '../outils/tapis-discussion'
 import type { EtatSeance, Tapis } from '../outils/tapis-discussion'
 import { Accueil } from './Accueil'
 import { FiletDeSecurite } from './FiletDeSecurite'
@@ -60,7 +60,6 @@ export function App() {
       {ecran === 'accueil' && (
         <Accueil
           onNouveauTapis={() => creer()}
-          onDemo={() => utiliser(TAPIS_DEMO)}
           {...(seanceEffacee ? { reprise: { question: seanceEffacee.tapis.question.texte, onReprendre: reprendre } } : {})}
         />
       )}
