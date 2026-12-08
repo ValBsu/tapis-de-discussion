@@ -256,3 +256,15 @@
     transform: translateY(-6px);
   }
 }
+
+/* Petit mot d'accueil personnalisé */
+.accueil__message {
+  display: inline-block;
+  margin: 0 0 16px;
+  padding: 8px 16px;
+  color: var(--vert-fonce);
+  background: var(--vert-clair);
+  border-radius: 999px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}

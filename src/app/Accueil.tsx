@@ -30,6 +30,7 @@ export function Accueil({ onNouveauTapis, reprise }: Props) {
 
       <section className="accueil__hero">
         <div className="accueil__texte">
+          <p className="accueil__message">Bonjour Alexis 🙌, bonne formation !</p>
           <p className="accueil__surtitre">Un support visuel pour échanger</p>
           <h1>Le tapis de discussion</h1>
           <p>
