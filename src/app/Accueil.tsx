@@ -1,17 +1,33 @@
 import { GrosBouton } from '../commun/composants/GrosBouton'
 import { EnteteApplication } from '../commun/composants/EnteteApplication'
+import { IconeRetour } from '../commun/composants/IconeRetour'
 import { ATTRIBUTION_ARASAAC } from '../commun/pictos/arasaac'
 
 interface Props {
   onNouveauTapis: () => void
   onDemo: () => void
+  /** Une séance a été quittée en cours de route : on propose de la reprendre. */
+  reprise?: { question: string; onReprendre: () => void }
 }
 
 /** Écran d'accueil : la liste des outils de la boîte. */
-export function Accueil({ onNouveauTapis, onDemo }: Props) {
+export function Accueil({ onNouveauTapis, onDemo, reprise }: Props) {
   return (
     <main className="page accueil">
       <EnteteApplication />
+
+      {reprise && (
+        <section className="reprise" aria-labelledby="titre-reprise">
+          <span className="reprise__icone">
+            <IconeRetour />
+          </span>
+          <div className="reprise__texte">
+            <h2 id="titre-reprise">Une séance a été interrompue</h2>
+            <p>« {reprise.question} » — les réponses du jeune sont encore là.</p>
+          </div>
+          <GrosBouton onClick={reprise.onReprendre}>Reprendre la séance</GrosBouton>
+        </section>
+      )}
 
       <section className="accueil__hero">
         <div className="accueil__texte">

@@ -19,24 +19,37 @@
   gap: 8px;
 }
 
-.tapis__accueil {
+/* Lecture à voix haute : réglage discret pour l'éducateur */
+.tapis__voix {
   justify-self: start;
-  min-height: 44px;
-  padding: 6px 12px;
-  color: var(--doux);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 12px;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 10px;
+  color: var(--vert-fonce);
+  background: var(--carte);
+  border: 2px solid var(--bord);
+  border-radius: 999px;
   font: inherit;
   font-size: 0.9rem;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.tapis__accueil:hover,
-.tapis__accueil:focus-visible {
-  color: var(--vert-fonce);
-  background: var(--carte);
-  border-color: var(--bord);
+.tapis__voix--coupee {
+  color: var(--doux);
+  background: transparent;
+}
+
+.tapis__voix:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.tapis__voix-icone {
+  width: 24px;
+  height: 24px;
 }
 
 .tapis__export {
@@ -129,7 +142,6 @@
   align-items: center;
   padding-top: 28px;
   color: #fff;
-  transition: filter 400ms ease;
 }
 
 /* Carte blanche avec un contour et un pouce de la couleur de la zone */
@@ -153,11 +165,6 @@
 
 .zone--neSaisPas .zone__fond {
   background: var(--gris);
-}
-
-/* Flou léger : on garde le pouce reconnaissable pour que le jeune sache où est quoi. */
-.zone--floue .zone__fond {
-  filter: blur(3px) saturate(0.55) brightness(1.08);
 }
 
 .zone--survol {
@@ -455,6 +462,31 @@
   box-shadow: var(--ombre);
 }
 
+/* La question se touche pour l'entendre */
+.question--bouton {
+  position: relative;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.question--bouton:active {
+  transform: scale(0.99);
+}
+
+.question--bouton:focus-visible {
+  outline: 4px solid #2563eb;
+  outline-offset: 3px;
+}
+
+.question__ecouter {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: var(--doux);
+}
+
 .question__image {
   width: 88px;
   height: 88px;
@@ -465,6 +497,126 @@
   margin: 0;
   font-size: clamp(1.3rem, 2.6vw, 1.9rem);
   font-weight: 800;
+}
+
+/* ---------- Menu de l'éducateur (fin de séance) ---------- */
+
+.menu-seance {
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  color: var(--encre);
+  background: var(--carte);
+  border: 3px solid var(--encre);
+  border-radius: 24px;
+  box-shadow: 0 24px 60px rgb(16 59 50 / 0.3);
+  overflow: auto;
+}
+
+.menu-seance::backdrop {
+  background: rgb(16 59 50 / 0.45);
+}
+
+.menu-seance[open] {
+  animation: apparition 200ms ease-out;
+}
+
+.menu-seance__contenu {
+  display: grid;
+  gap: 14px;
+  padding: 26px;
+}
+
+.menu-seance h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.menu-seance__texte {
+  margin: 0;
+  color: var(--doux);
+  line-height: 1.45;
+}
+
+.menu-seance__actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.menu-seance__principal {
+  min-height: var(--toucher-min);
+  color: #fff;
+  background: var(--vert-fonce);
+  border: 0;
+  border-radius: 16px;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.menu-seance__principal:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.menu-seance__option {
+  display: grid;
+  gap: 2px;
+  min-height: var(--toucher-min);
+  padding: 10px 16px;
+  color: var(--vert-fonce);
+  background: #fff;
+  border: 2px solid var(--bord);
+  border-radius: 16px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-seance__option:hover {
+  background: var(--vert-clair);
+  border-color: var(--vert);
+}
+
+.menu-seance__option strong {
+  font-size: 1.05rem;
+}
+
+.menu-seance__option span {
+  color: var(--doux);
+  font-size: 0.9rem;
+}
+
+.menu-seance__option--quitter strong {
+  color: var(--rouge);
+}
+
+.menu-seance__option--quitter:hover {
+  background: var(--rouge-clair);
+  border-color: var(--rouge);
+}
+
+.menu-seance__fermer {
+  justify-self: center;
+  min-height: 48px;
+  padding: 0 16px;
+  color: var(--vert-fonce);
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.menu-seance__principal:focus-visible,
+.menu-seance__option:focus-visible,
+.menu-seance__fermer:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
 }
 
 /* ---------- Animations douces ---------- */
@@ -606,8 +758,8 @@
   }
 
   #racine > .tapis > .tapis__impression .picto {
-    width: 32mm;
-    max-width: 32mm;
+    width: 38mm;
+    max-width: 38mm;
     padding: 1.5mm;
     border-width: 0.5mm;
     border-radius: 2mm;
@@ -616,13 +768,13 @@
 
   #racine > .tapis > .tapis__impression .picto img,
   #racine > .tapis > .tapis__impression .picto__secours {
-    width: 14mm;
-    height: 14mm;
+    width: 26mm;
+    height: 26mm;
   }
 
   #racine > .tapis > .tapis__impression .picto__libelle {
-    max-width: 29mm;
-    font-size: 8pt;
+    max-width: 35mm;
+    font-size: 10.5pt;
   }
 
   #racine > .tapis > .tapis__impression .picto--texte-seul {
@@ -654,19 +806,19 @@
   }
 
   #racine > .tapis > .tapis__impression .zone--densite-1 .picto {
-    width: 26mm;
-    max-width: 26mm;
+    width: 29mm;
+    max-width: 29mm;
   }
 
   #racine > .tapis > .tapis__impression .zone--densite-1 .picto img,
   #racine > .tapis > .tapis__impression .zone--densite-1 .picto__secours {
-    width: 12mm;
-    height: 12mm;
+    width: 18mm;
+    height: 18mm;
   }
 
   #racine > .tapis > .tapis__impression .zone--densite-1 .picto__libelle {
     max-width: 100%;
-    font-size: 7.5pt;
+    font-size: 8.5pt;
   }
 
   #racine > .tapis > .tapis__impression .zone--densite-2 .picto {
@@ -735,4 +887,50 @@
     max-width: 100%;
     font-size: 6pt;
   }
+
+  /* Tout est rangé : la zone « Je ne sais pas » prend toute la colonne du milieu. */
+  #racine > .tapis > .tapis__impression .tapis__colonne-milieu:not(:has(.tapis__centre--impression)) {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  #racine > .tapis > .tapis__impression .question {
+    box-shadow: none;
+  }
+}
+
+/* ---------- Haut gauche : lecture et retour en arrière ---------- */
+
+.tapis__gauche {
+  justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Bien visible pour l'éducateur : la séance précédente peut encore être récupérée. */
+.tapis__revenir {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px 6px 12px;
+  color: var(--vert-fonce);
+  background: #fff4c2;
+  border: 2px solid #e6c34a;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 750;
+  cursor: pointer;
+  animation: apparition 300ms ease-out;
+}
+
+.tapis__revenir svg {
+  flex: none;
+}
+
+.tapis__revenir:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
 }

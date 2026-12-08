@@ -4,4 +4,4 @@
 export { Utilisation } from './ecrans/Utilisation'
 export { Creation } from './ecrans/Creation'
 export { TAPIS_DEMO } from './donnees-demo'
-export type { Tapis } from './types'
+export type { EtatSeance, Tapis } from './types'

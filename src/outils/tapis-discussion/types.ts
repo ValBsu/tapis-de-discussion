@@ -58,3 +58,9 @@ export type Barres = Readonly<Record<string, true>>
 
 /** Où chaque proposition a été posée : identifiant → zone. Absent = pas encore posée. */
 export type Placements = Readonly<Record<string, Zone>>
+
+/** Où en est une séance : ce qu'il faut pour la reprendre si elle a été effacée par erreur. */
+export interface EtatSeance {
+  placements: Placements
+  barres: Barres
+}

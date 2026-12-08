@@ -208,3 +208,51 @@
     flex-direction: column;
   }
 }
+
+/* Séance quittée par erreur : on peut y revenir depuis l'accueil */
+.reprise {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 22px;
+  background: #fff4c2;
+  border: 2px solid #e6c34a;
+  border-radius: 20px;
+  animation: apparition-reprise 300ms ease-out;
+}
+
+.reprise__icone {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  color: var(--vert-fonce);
+  background: #fff;
+  border-radius: 50%;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.reprise__texte {
+  flex: 1;
+  min-width: 220px;
+}
+
+.reprise h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.reprise p {
+  margin: 4px 0 0;
+  color: var(--encre);
+  line-height: 1.4;
+}
+
+@keyframes apparition-reprise {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}

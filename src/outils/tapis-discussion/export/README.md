@@ -1,5 +1,8 @@
 # Export PDF du tapis
 
-Le bouton « Exporter en PDF » ouvre la boîte d'impression avec la même composition que le tapis à
-l'écran : photo en haut, zones « J'aime » / « J'aime pas » sur les côtés, propositions au centre,
-question en bas et attribution ARASAAC. Choisir « Enregistrer au format PDF » dans cette boîte.
+Quand le jeune a tout rangé (et barré la zone rouge), le bouton « Télécharger le PDF » apparaît au
+centre. Il télécharge le tapis exactement comme il est à l'écran (sans les boutons), avec
+l'attribution ARASAAC, en A4 paysage — ou portrait si l'iPad est tenu à la verticale.
+
+Les règles `@media print` de `tapis.css` restent pour l'impression manuelle (Ctrl+P) et servent de
+secours si le téléchargement échoue.

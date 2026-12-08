@@ -27,25 +27,25 @@ describe('bouton de retour à la boîte à outils', () => {
   afterEach(() => { vi.unstubAllGlobals() })
 
   it('reste caché pour un accès direct (pro extérieur)', async () => {
-    simulerNavigateur('https://valbsu.github.io/tapis-de-discussion/')
+    simulerNavigateur('https://tapis-de-discussion.caa-pro.workers.dev/')
     expect((await charger()).cameFromToolbox()).toBe(false)
   })
 
   it('s’affiche à l’ouverture depuis le portail et retire le marqueur de l’adresse', async () => {
-    const { location } = simulerNavigateur('https://valbsu.github.io/tapis-de-discussion/?boite-a-outils&x=1#a')
+    const { location } = simulerNavigateur('https://tapis-de-discussion.caa-pro.workers.dev/?boite-a-outils&x=1#a')
     expect((await charger()).cameFromToolbox()).toBe(true)
-    expect(location.href).toBe('https://valbsu.github.io/tapis-de-discussion/?x=1#a')
+    expect(location.href).toBe('https://tapis-de-discussion.caa-pro.workers.dev/?x=1#a')
   })
 
   it('reste affiché ensuite sur le même appareil, même sans repasser par le portail', async () => {
-    const { stockage } = simulerNavigateur('https://valbsu.github.io/tapis-de-discussion/?boite-a-outils')
+    const { stockage } = simulerNavigateur('https://tapis-de-discussion.caa-pro.workers.dev/?boite-a-outils')
     ;(await charger()).cameFromToolbox()
-    simulerNavigateur('https://valbsu.github.io/tapis-de-discussion/', stockage)
+    simulerNavigateur('https://tapis-de-discussion.caa-pro.workers.dev/', stockage)
     expect((await charger()).cameFromToolbox()).toBe(true)
   })
 
   it('ne bloque pas l’outil si le stockage du navigateur est indisponible', async () => {
-    simulerNavigateur('https://valbsu.github.io/tapis-de-discussion/?boite-a-outils', new Map(), true)
+    simulerNavigateur('https://tapis-de-discussion.caa-pro.workers.dev/?boite-a-outils', new Map(), true)
     expect((await charger()).cameFromToolbox()).toBe(false)
   })
 

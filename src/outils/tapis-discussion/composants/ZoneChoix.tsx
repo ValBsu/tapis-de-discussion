@@ -12,24 +12,18 @@ interface Props {
   symbole: NomSymbole
   /** Plus la zone est remplie, plus les pictos sont petits. */
   densite: Densite
-  /** Fond légèrement flouté pendant qu'un picto est proposé. */
-  flou: boolean
+  /** Toucher le fond de la zone : par exemple lire son titre à voix haute. */
+  onToucher?: () => void
   children: ReactNode
 }
 
 /** Une grande zone où l'on dépose les pictos (zone de dépôt, "drop zone"). */
-export function ZoneChoix({ zone, titre, symbole, densite, flou, children }: Props) {
+export function ZoneChoix({ zone, titre, symbole, densite, onToucher, children }: Props) {
   const { setNodeRef, isOver } = useDroppable({ id: zone })
-  // Quand le doigt survole la zone, elle redevient nette : le jeune voit où il va poser.
-  const classes = [
-    'zone',
-    `zone--${zone}`,
-    `zone--densite-${densite}`,
-    flou && !isOver ? 'zone--floue' : '',
-    isOver ? 'zone--survol' : '',
-  ]
+  // Quand le doigt survole la zone, elle s'entoure de jaune : le jeune voit où il va poser.
+  const classes = ['zone', `zone--${zone}`, `zone--densite-${densite}`, isOver ? 'zone--survol' : '']
   return (
-    <section ref={setNodeRef} className={classes.join(' ')} aria-label={titre}>
+    <section ref={setNodeRef} className={classes.join(' ')} aria-label={titre} onClick={onToucher}>
       <FondZone titre={titre} symbole={symbole} />
       <div className="zone__pictos">{children}</div>
     </section>

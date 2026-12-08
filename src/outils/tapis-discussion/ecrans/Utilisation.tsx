@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -13,8 +13,12 @@ import {
 } from '@dnd-kit/core'
 import { GrosBouton } from '../../../commun/composants/GrosBouton'
 import { ATTRIBUTION_ARASAAC } from '../../../commun/pictos/arasaac'
+import { nomDeFichier, telechargerPdfEcran } from '../../../commun/pdf/telecharger-pdf'
+import { lectureAutoActivee, memoriserLectureAuto, parler, taire, voixDisponible } from '../../../commun/voix'
+import { MenuSeance } from '../composants/MenuSeance'
+import { IconeRetour } from '../../../commun/composants/IconeRetour'
 import { CartePicto, CroixGlissable, CroixRouge, ID_CROIX, PictoGlissable, PREFIXE_BARRER } from '../composants/Picto'
-import { EncartQuestion } from '../composants/EncartQuestion'
+import { EncartQuestion, IconeHautParleur } from '../composants/EncartQuestion'
 import { FondZone, ZoneChoix } from '../composants/ZoneChoix'
 import {
   barrer,
@@ -27,7 +31,7 @@ import {
   propositionsDansZone,
   retirerBarre,
 } from '../logique/tapis'
-import type { Barres, Placements, Tapis, Zone } from '../types'
+import type { Barres, EtatSeance, Placements, Tapis, Zone } from '../types'
 import { SYMBOLES_PAR_DEFAUT, TEXTES_PAR_DEFAUT } from '../choix-reponses'
 import '../tapis.css'
 
@@ -47,16 +51,32 @@ const detecterCible: CollisionDetection = (args) => {
 
 interface Props {
   tapis: Tapis
-  onTerminer: () => void
+  /** Pour reprendre une séance effacée par erreur. */
+  etatInitial?: EtatSeance
+  /** Chaque sortie transmet l'état de la séance : l'app le garde pour pouvoir revenir en arrière. */
+  onTerminer: (etat: EtatSeance) => void
+  /** Recommencer le même tapis à zéro. */
+  onRejouer: (etat: EtatSeance) => void
+  /** Rouvrir le tapis dans l'assistant de création. */
+  onModifier: (etat: EtatSeance) => void
+  /** Si fourni : bouton « Revenir à la séance effacée », tant que le jeune n'a rien rangé. */
+  onRevenir?: () => void
 }
 
 /** L'écran utilisé AVEC le jeune. */
-export function Utilisation({ tapis, onTerminer }: Props) {
+export function Utilisation({ tapis, etatInitial, onTerminer, onRejouer, onModifier, onRevenir }: Props) {
   // L'état (state) : où chaque picto est posé, et lequel est en main.
-  const [placements, setPlacements] = useState<Placements>({})
+  const [placements, setPlacements] = useState<Placements>(etatInitial?.placements ?? {})
   const [idEnMain, setIdEnMain] = useState<string | null>(null)
   // Étape finale : pictos de la zone rouge barrés par le jeune.
-  const [barres, setBarres] = useState<Barres>({})
+  const [barres, setBarres] = useState<Barres>(etatInitial?.barres ?? {})
+  const [pdfEnCours, setPdfEnCours] = useState(false)
+  const [menuOuvert, setMenuOuvert] = useState(false)
+  const [lectureAuto, setLectureAuto] = useState(lectureAutoActivee)
+  const tapisRef = useRef<HTMLElement>(null)
+  /** Moment du dernier glisser : le « clic » qui suit un glisser ne doit rien lire. */
+  const finDuDernierGlisser = useRef(0)
+  const avecVoix = voixDisponible()
 
   // Le glisser ne démarre qu'après 8 px de mouvement : un simple effleurement ne déplace rien.
   const capteurs = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }))
@@ -71,12 +91,51 @@ export function Utilisation({ tapis, onTerminer }: Props) {
   const etapeCroix = resteABarrer > 0
   const toutFini = termine && !etapeCroix
 
+  // Au début de la séance : lecture de la question, puis de la première image.
+  useEffect(() => {
+    if (!lectureAutoActivee()) return
+    parler(tapis.question.texte)
+    const premiere = propositionEnCours(tapis, etatInitial?.placements ?? {})
+    if (premiere) parler(premiere.libelle, false)
+    return taire
+  }, [tapis, etatInitial])
+
+  /** Lecture au toucher (pas juste après un glisser : ce n'était pas un toucher). */
+  function lire(texte: string) {
+    if (Date.now() - finDuDernierGlisser.current < 400) return
+    parler(texte)
+  }
+
+  function basculerLectureAuto() {
+    const active = !lectureAuto
+    setLectureAuto(active)
+    memoriserLectureAuto(active)
+    if (active) parler('Lecture activée')
+    else taire()
+  }
+
+  /** Le PDF reprend exactement le tapis affiché à la fin (sans les boutons). */
+  async function telechargerPdf() {
+    if (!tapisRef.current || pdfEnCours) return
+    setMenuOuvert(false)
+    setPdfEnCours(true)
+    try {
+      await telechargerPdfEcran(tapisRef.current, tapis.question.texte, nomDeFichier('tapis', tapis.question.texte))
+    } catch {
+      // Dernier recours : la fenêtre d'impression du navigateur (« Enregistrer au format PDF »).
+      window.print()
+    } finally {
+      setPdfEnCours(false)
+    }
+  }
+
   function auDebutDuGlisser(evenement: DragStartEvent) {
     setIdEnMain(String(evenement.active.id))
   }
 
   function aLaFinDuGlisser(evenement: DragEndEvent) {
     setIdEnMain(null)
+    finDuDernierGlisser.current = Date.now()
     const cible = evenement.over?.id
     const idGlisse = String(evenement.active.id)
 
@@ -90,7 +149,11 @@ export function Utilisation({ tapis, onTerminer }: Props) {
 
     // Lâché hors d'une zone (ou au milieu) : le picto revient simplement à sa place.
     if (!estUneZone(cible)) return
-    setPlacements((actuels) => placer(actuels, idGlisse, cible))
+    const nouveaux = placer(placements, idGlisse, cible)
+    setPlacements(nouveaux)
+    // L'image suivante arrive : on la lit (le geste du jeune autorise la voix sur iPad).
+    const suivante = propositionEnCours(tapis, nouveaux)
+    if (lectureAuto && suivante && suivante.id !== enCours?.id) parler(suivante.libelle)
     // Un picto barré qui quitte la zone rouge perd sa croix.
     if (cible !== 'aimePas') setBarres((actuelles) => retirerBarre(actuelles, idGlisse))
   }
@@ -119,6 +182,7 @@ export function Utilisation({ tapis, onTerminer }: Props) {
         barre={zone === 'aimePas' && Boolean(barres[p.id])}
         accepteCroix={zone === 'aimePas' && etapeCroix && !barres[p.id]}
         className="picto--pose"
+        onToucher={() => lire(p.libelle)}
       />
     ))
   }
@@ -131,11 +195,28 @@ export function Utilisation({ tapis, onTerminer }: Props) {
       onDragEnd={aLaFinDuGlisser}
       onDragCancel={() => setIdEnMain(null)}
     >
-      <main className="tapis">
+      <main className="tapis" ref={tapisRef}>
         <header className="tapis__haut">
-          <button className="tapis__accueil" type="button" onClick={onTerminer}>
-            Accueil
-          </button>
+          <div className="tapis__gauche">
+            {avecVoix ? (
+              <button
+                className={`tapis__voix ${lectureAuto ? '' : 'tapis__voix--coupee'}`}
+                type="button"
+                onClick={basculerLectureAuto}
+                aria-pressed={lectureAuto}
+                title="Lire à voix haute la question et chaque nouvelle image"
+                data-pdf-ignorer
+              >
+                <IconeHautParleur coupe={!lectureAuto} className="tapis__voix-icone" />
+                {lectureAuto ? 'Lecture activée' : 'Lecture coupée'}
+              </button>
+            ) : null}
+            {onRevenir && Object.keys(placements).length === 0 && (
+              <button className="tapis__revenir" type="button" onClick={onRevenir} data-pdf-ignorer>
+                <IconeRetour /> Revenir à la séance effacée
+              </button>
+            )}
+          </div>
           {tapis.photoJeune ? (
             <img className="tapis__photo" src={tapis.photoJeune} alt="Photo du jeune" />
           ) : (
@@ -144,15 +225,16 @@ export function Utilisation({ tapis, onTerminer }: Props) {
           <GrosBouton
             className="tapis__export"
             variante="secondaire"
-            onClick={() => window.print()}
-            title="Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF »."
+            onClick={() => setMenuOuvert(true)}
+            aria-haspopup="dialog"
+            data-pdf-ignorer
           >
-            Exporter en PDF
+            Terminer
           </GrosBouton>
         </header>
 
         <div className="tapis__milieu">
-          <ZoneChoix zone="aime" titre={textes.aime} symbole={symboles.aime} densite={densite('aime')} flou={!toutFini}>
+          <ZoneChoix zone="aime" titre={textes.aime} symbole={symboles.aime} densite={densite('aime')} onToucher={() => lire(textes.aime)}>
             {contenuZone('aime')}
           </ZoneChoix>
 
@@ -162,7 +244,12 @@ export function Utilisation({ tapis, onTerminer }: Props) {
             <div className="tapis__centre">
               {enCours && (
                 <div key={enCours.id} className="apparition">
-                  <PictoGlissable proposition={enCours} taille="grande" enMain={enCours.id === idEnMain} />
+                  <PictoGlissable
+                    proposition={enCours}
+                    taille="grande"
+                    enMain={enCours.id === idEnMain}
+                    onToucher={() => lire(enCours.libelle)}
+                  />
                 </div>
               )}
               {etapeCroix && (
@@ -171,9 +258,9 @@ export function Utilisation({ tapis, onTerminer }: Props) {
                 </div>
               )}
               {toutFini && (
-                <div className="tapis__fin apparition">
-                  <GrosBouton variante="secondaire" onClick={onTerminer}>
-                    Terminer
+                <div className="tapis__fin apparition" data-pdf-ignorer>
+                  <GrosBouton onClick={telechargerPdf} disabled={pdfEnCours}>
+                    {pdfEnCours ? 'Création du PDF…' : 'Télécharger le PDF'}
                   </GrosBouton>
                 </div>
               )}
@@ -183,8 +270,7 @@ export function Utilisation({ tapis, onTerminer }: Props) {
               zone="neSaisPas"
               titre={textes.neSaisPas}
               symbole={symboles.neSaisPas}
-              densite={densite('neSaisPas')}
-              flou={!toutFini}
+              densite={densite('neSaisPas')} onToucher={() => lire(textes.neSaisPas)}
             >
               {contenuZone('neSaisPas')}
             </ZoneChoix>
@@ -194,15 +280,14 @@ export function Utilisation({ tapis, onTerminer }: Props) {
             zone="aimePas"
             titre={textes.aimePas}
             symbole={symboles.aimePas}
-            densite={densite('aimePas')}
-            flou={!termine}
+            densite={densite('aimePas')} onToucher={() => lire(textes.aimePas)}
           >
             {contenuZone('aimePas')}
           </ZoneChoix>
         </div>
 
         <footer className="tapis__bas">
-          <EncartQuestion question={tapis.question} />
+          <EncartQuestion question={tapis.question} onLire={avecVoix ? () => lire(tapis.question.texte) : undefined} />
           <p className="tapis__attribution">{ATTRIBUTION_ARASAAC}</p>
         </footer>
 
@@ -252,6 +337,16 @@ export function Utilisation({ tapis, onTerminer }: Props) {
             <p className="tapis__attribution">{ATTRIBUTION_ARASAAC}</p>
           </footer>
         </section>
+        <MenuSeance
+          ouvert={menuOuvert}
+          fini={toutFini}
+          pdfEnCours={pdfEnCours}
+          onFermer={() => setMenuOuvert(false)}
+          onTelechargerPdf={telechargerPdf}
+          onRejouer={() => onRejouer({ placements, barres })}
+          onModifier={() => onModifier({ placements, barres })}
+          onAccueil={() => onTerminer({ placements, barres })}
+        />
       </main>
 
       {/* La copie du picto qui suit le doigt, au-dessus de tout. */}

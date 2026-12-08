@@ -28,11 +28,11 @@ export function CartePicto({ proposition, taille = 'normale', barre = false, cla
           ) : (
             <img src={proposition.image.src} alt="" draggable={false} onError={() => setImageCassee(true)} />
           )}
-          {barre && <CroixRouge className="picto__croix" />}
+          {barre && <CroixRouge className="picto__croix" fine />}
         </div>
       )}
       <span className="picto__libelle">{proposition.libelle}</span>
-      {barre && !proposition.image && <CroixRouge className="picto__croix picto__croix--texte" />}
+      {barre && !proposition.image && <CroixRouge className="picto__croix picto__croix--texte" fine />}
     </div>
   )
 }
@@ -42,6 +42,8 @@ interface GlissableProps extends CarteProps {
   enMain: boolean
   /** Vrai pendant l'étape de la croix : on peut lâcher la croix sur ce picto. */
   accepteCroix?: boolean
+  /** Simple toucher (sans glisser) : par exemple lire le mot à voix haute. */
+  onToucher?: () => void
 }
 
 /** Préfixe des cibles « barrer ce picto » (pour les distinguer des zones). */
@@ -55,6 +57,7 @@ export function PictoGlissable({
   enMain,
   accepteCroix = false,
   className = '',
+  onToucher,
 }: GlissableProps) {
   const glisser = useDraggable({ id: proposition.id })
   // Le même picto peut aussi recevoir la croix rouge (cible de dépôt).
@@ -67,6 +70,14 @@ export function PictoGlissable({
       }}
       {...glisser.listeners}
       {...glisser.attributes}
+      onClick={
+        onToucher
+          ? (e) => {
+              e.stopPropagation() // la zone autour ne lit pas son titre en plus
+              onToucher()
+            }
+          : undefined
+      }
       aria-label={barre ? `${proposition.libelle}, barré` : `${proposition.libelle}, à glisser dans une zone`}
       className={`glissable ${enMain ? 'glissable--fantome' : ''} ${accepteCroix && cible.isOver ? 'glissable--vise' : ''}`}
     >
@@ -94,12 +105,16 @@ export function CroixGlissable({ enMain }: { enMain: boolean }) {
   )
 }
 
-/** Croix rouge dessinée en SVG (contour blanc : visible sur n'importe quelle image). */
-export function CroixRouge({ className = '' }: { className?: string }) {
+/**
+ * Croix rouge dessinée en SVG (contour blanc : visible sur n'importe quelle image).
+ * « fine » : la croix posée sur un picto barré, plus mince pour qu'on voie encore l'image dessous.
+ */
+export function CroixRouge({ className = '', fine = false }: { className?: string; fine?: boolean }) {
+  const [blanc, rouge] = fine ? [12, 7] : [26, 16]
   return (
     <svg className={className} viewBox="0 0 100 100" aria-hidden="true">
-      <path d="M18 18L82 82M82 18L18 82" stroke="#fff" strokeWidth="26" strokeLinecap="round" />
-      <path d="M18 18L82 82M82 18L18 82" stroke="var(--rouge)" strokeWidth="16" strokeLinecap="round" />
+      <path d="M18 18L82 82M82 18L18 82" stroke="#fff" strokeWidth={blanc} strokeLinecap="round" />
+      <path d="M18 18L82 82M82 18L18 82" stroke="var(--rouge)" strokeWidth={rouge} strokeLinecap="round" />
     </svg>
   )
 }
