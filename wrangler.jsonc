@@ -1,0 +1,11 @@
+// Mise en ligne sur Cloudflare (Worker avec fichiers statiques).
+// Déployer : npm run deploy
+{
+  "name": "tapis-de-discussion",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "./dist",
+    // Toute adresse inconnue renvoie l'application (pas de page 404 si on recharge).
+    "not_found_handling": "single-page-application"
+  }
+}
