@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { compter } from '../commun/statistiques'
 import { preparerVoix } from '../commun/voix'
 import { Creation, Utilisation } from '../outils/tapis-discussion'
 import type { EtatSeance, Tapis } from '../outils/tapis-discussion'
@@ -30,6 +31,7 @@ export function App() {
   function reprendre() {
     if (!seanceEffacee) return
     preparerVoix()
+    compter('seance_reprise')
     setTapis(seanceEffacee.tapis)
     setEtatDepart(seanceEffacee.etat)
     setSeanceEffacee(null)
@@ -44,6 +46,7 @@ export function App() {
 
   function utiliser(nouveau: Tapis) {
     preparerVoix() // dans le geste de l'éducateur : la voix pourra parler toute seule ensuite (iPad)
+    compter('seance_lancee')
     setTapis(nouveau)
     setEtatDepart(undefined)
     setPartie((n) => n + 1)
@@ -68,7 +71,10 @@ export function App() {
           key={tapisAModifier ? `modifier-${partie}` : 'nouveau'}
           {...(tapisAModifier ? { tapisInitial: tapisAModifier } : {})}
           onRetour={allerAccueil}
-          onLancer={utiliser}
+          onLancer={(nouveau) => {
+            compter(tapisAModifier ? 'tapis_modifie' : 'tapis_cree')
+            utiliser(nouveau)
+          }}
         />
       )}
       {ecran === 'utilisation' && tapis && (

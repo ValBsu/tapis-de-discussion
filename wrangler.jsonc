@@ -3,9 +3,23 @@
 {
   "name": "tapis-de-discussion",
   "compatibility_date": "2026-06-01",
+  // Petit serveur : statistiques d'utilisation (/api/evenement) et page /admin.
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     // Toute adresse inconnue renvoie l'application (pas de page 404 si on recharge).
-    "not_found_handling": "single-page-application"
-  }
+    "not_found_handling": "single-page-application",
+    // Ces adresses passent par le serveur au lieu des fichiers de l'application.
+    "run_worker_first": ["/api/*", "/admin", "/admin/*"]
+  },
+  // Base des statistiques. Mettre à jour la structure : npm run stats:migrer
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tapis-statistiques",
+      "database_id": "8e5ecbb8-28a1-458f-9b47-5334ebe1084a",
+      "migrations_dir": "migrations"
+    }
+  ]
 }

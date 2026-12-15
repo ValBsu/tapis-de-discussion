@@ -14,6 +14,7 @@ import {
 import { GrosBouton } from '../../../commun/composants/GrosBouton'
 import { ATTRIBUTION_ARASAAC } from '../../../commun/pictos/arasaac'
 import { nomDeFichier, telechargerPdfEcran } from '../../../commun/pdf/telecharger-pdf'
+import { compter } from '../../../commun/statistiques'
 import { lectureAutoActivee, memoriserLectureAuto, parler, taire, voixDisponible } from '../../../commun/voix'
 import { MenuSeance } from '../composants/MenuSeance'
 import { IconeRetour } from '../../../commun/composants/IconeRetour'
@@ -91,6 +92,15 @@ export function Utilisation({ tapis, etatInitial, onTerminer, onRejouer, onModif
   const etapeCroix = resteABarrer > 0
   const toutFini = termine && !etapeCroix
 
+  // Séance terminée : comptée une seule fois (pas si on reprend une séance déjà finie).
+  const finComptee = useRef(etatInitial ? estTermine(tapis, etatInitial.placements) : false)
+  useEffect(() => {
+    if (toutFini && !finComptee.current) {
+      finComptee.current = true
+      compter('seance_terminee')
+    }
+  }, [toutFini])
+
   // Au début de la séance : lecture de la question, puis de la première image.
   useEffect(() => {
     if (!lectureAutoActivee()) return
@@ -121,6 +131,7 @@ export function Utilisation({ tapis, etatInitial, onTerminer, onRejouer, onModif
     setPdfEnCours(true)
     try {
       await telechargerPdfEcran(tapisRef.current, tapis.question.texte, nomDeFichier('tapis', tapis.question.texte))
+      compter('pdf_telecharge')
     } catch {
       // Dernier recours : la fenêtre d'impression du navigateur (« Enregistrer au format PDF »).
       window.print()
