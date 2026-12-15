@@ -1,6 +1,6 @@
 // Serveur du site (Worker Cloudflare).
 // - /api/evenement : reçoit les comptages anonymes envoyés par l'application ;
-// - /admin : page des statistiques, avec connexion par e-mail et mot de passe ;
+// - /admin : page des statistiques, avec le compte commun aux outils (Supabase de Recueil des attentes) ;
 // - tout le reste : les fichiers de l'application (dossier dist).
 
 import { EVENEMENTS } from '../src/commun/statistiques'
@@ -39,10 +39,12 @@ async function admin(requete: Request, env: Env, pathname: string): Promise<Resp
       const email = String(formulaire.get('email') ?? '')
       const resultat = await connecter(env, email, String(formulaire.get('mot_de_passe') ?? ''))
       if (resultat.ok) return redirection('/admin', cookieSession(resultat.jeton))
-      const erreur =
-        resultat.raison === 'trop-d-essais'
-          ? 'Trop d’essais ratés. Réessayez dans 15 minutes.'
-          : 'Adresse e-mail ou mot de passe incorrect.'
+      const erreur = {
+        identifiants: 'Adresse e-mail ou mot de passe incorrect.',
+        'trop-d-essais': 'Trop d’essais ratés. Réessayez dans 15 minutes.',
+        'sans-acces': 'Ce compte n’a pas accès à l’admin du tapis de discussion.',
+        indisponible: 'La vérification du compte ne répond pas. Réessayez dans un instant.',
+      }[resultat.raison]
       return new Response(pageConnexion({ email, erreur }), { status: 401, headers: HTML })
     }
     if (await sessionCourante(requete, env)) return redirection('/admin')

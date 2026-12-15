@@ -19,4 +19,7 @@ export interface D1 {
 export interface Env {
   DB: D1
   ASSETS: { fetch(requete: Request): Promise<Response> }
+  /** Supabase de Recueil des attentes : il vérifie l'e-mail et le mot de passe (compte commun aux outils). */
+  SUPABASE_URL: string
+  SUPABASE_PUBLISHABLE_KEY: string
 }

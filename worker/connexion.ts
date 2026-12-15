@@ -1,33 +1,45 @@
-// Connexion à la page /admin : e-mail + mot de passe, puis une session gardée dans un cookie.
-// Les comptes se créent avec : npm run admin:compte -- ajouter prenom@exemple.fr
+// Connexion à la page /admin avec le COMPTE COMMUN à tous les outils de la boîte à outils :
+// l'e-mail et le mot de passe sont vérifiés par le Supabase de Recueil des attentes
+// (même compte, même mot de passe partout ; « mot de passe oublié » se fait dans Recueil).
+// Ensuite, seules les adresses de la table « acces » entrent :
+//   npm run admin:acces -- autoriser prenom@exemple.fr
 
 import type { Env } from './types'
 
 const NOM_COOKIE = 'tapis_admin'
-const DUREE_SESSION_JOURS = 30
+const DUREE_SESSION_JOURS = 14
 /** Au-delà de ce nombre d'essais ratés pour un même e-mail en 15 minutes, on refuse. */
 const ESSAIS_MAX = 10
 
-/** Même calcul que scripts/compte-admin.mjs (PBKDF2-SHA256, 32 octets). */
-export async function hacherMotDePasse(motDePasse: string, selHex: string, iterations: number): Promise<string> {
-  const cle = await crypto.subtle.importKey('raw', new TextEncoder().encode(motDePasse), 'PBKDF2', false, ['deriveBits'])
-  const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: depuisHex(selHex), iterations },
-    cle,
-    256,
-  )
-  return versHex(new Uint8Array(bits))
-}
+export type ResultatConnexion =
+  | { ok: true; jeton: string }
+  | { ok: false; raison: 'identifiants' | 'trop-d-essais' | 'sans-acces' | 'indisponible' }
 
-/** Compare sans laisser deviner la bonne valeur au temps de réponse. */
-function egaux(a: string, b: string): boolean {
-  if (a.length !== b.length) return false
-  let difference = 0
-  for (let i = 0; i < a.length; i++) difference |= a.charCodeAt(i) ^ b.charCodeAt(i)
-  return difference === 0
+/** Demande au Supabase commun si l'e-mail et le mot de passe sont bons. */
+async function verifierAupresDeSupabase(
+  env: Env,
+  email: string,
+  motDePasse: string,
+): Promise<'ok' | 'identifiants' | 'trop-d-essais' | 'indisponible'> {
+  let reponse: Response
+  try {
+    reponse = await fetch(`${env.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: motDePasse }),
+    })
+  } catch {
+    return 'indisponible'
+  }
+  if (reponse.ok) {
+    // On n'a besoin que de la réponse « oui » : la session Supabase n'est pas gardée.
+    const donnees = (await reponse.json().catch(() => null)) as { user?: { email?: string } } | null
+    return donnees?.user?.email?.toLowerCase() === email ? 'ok' : 'identifiants'
+  }
+  if (reponse.status === 429) return 'trop-d-essais'
+  if (reponse.status === 400 || reponse.status === 401 || reponse.status === 422) return 'identifiants'
+  return 'indisponible'
 }
-
-export type ResultatConnexion = { ok: true; jeton: string } | { ok: false; raison: 'identifiants' | 'trop-d-essais' }
 
 export async function connecter(env: Env, emailSaisi: string, motDePasse: string): Promise<ResultatConnexion> {
   const email = emailSaisi.trim().toLowerCase()
@@ -37,18 +49,19 @@ export async function connecter(env: Env, emailSaisi: string, motDePasse: string
     .first<{ n: number }>()
   if ((essais?.n ?? 0) >= ESSAIS_MAX) return { ok: false, raison: 'trop-d-essais' }
 
-  const compte = await env.DB.prepare('SELECT hash, sel, iterations FROM comptes WHERE email = ?')
-    .bind(email)
-    .first<{ hash: string; sel: string; iterations: number }>()
-  // Compte inconnu : on fait quand même le calcul, pour répondre en autant de temps.
-  const calcule = await hacherMotDePasse(motDePasse, compte?.sel ?? '00'.repeat(16), compte?.iterations ?? 100_000)
-  if (!compte || !egaux(calcule, compte.hash)) {
-    await env.DB.batch([
-      env.DB.prepare('INSERT INTO essais_rates (email, moment) VALUES (?, ?)').bind(email, new Date().toISOString()),
-      env.DB.prepare('DELETE FROM essais_rates WHERE moment < ?').bind(new Date(Date.now() - 86_400_000).toISOString()),
-    ])
-    return { ok: false, raison: 'identifiants' }
+  const verification = await verifierAupresDeSupabase(env, email, motDePasse)
+  if (verification !== 'ok') {
+    if (verification === 'identifiants') {
+      await env.DB.batch([
+        env.DB.prepare('INSERT INTO essais_rates (email, moment) VALUES (?, ?)').bind(email, new Date().toISOString()),
+        env.DB.prepare('DELETE FROM essais_rates WHERE moment < ?').bind(new Date(Date.now() - 86_400_000).toISOString()),
+      ])
+    }
+    return { ok: false, raison: verification }
   }
+
+  const autorise = await env.DB.prepare('SELECT 1 AS oui FROM acces WHERE email = ?').bind(email).first()
+  if (!autorise) return { ok: false, raison: 'sans-acces' }
 
   const jeton = versHex(crypto.getRandomValues(new Uint8Array(32)))
   const expire = new Date(Date.now() + DUREE_SESSION_JOURS * 86_400_000).toISOString()
@@ -69,7 +82,7 @@ export async function sessionCourante(requete: Request, env: Env): Promise<strin
   const jeton = lireCookie(requete)
   if (!jeton) return null
   const session = await env.DB.prepare(
-    'SELECT s.email FROM sessions s JOIN comptes c ON c.email = s.email WHERE s.jeton_hash = ? AND s.expire_le > ?',
+    'SELECT s.email FROM sessions s JOIN acces a ON a.email = s.email WHERE s.jeton_hash = ? AND s.expire_le > ?',
   )
     .bind(await sha256(jeton), new Date().toISOString())
     .first<{ email: string }>()
@@ -111,10 +124,4 @@ async function sha256(texte: string): Promise<string> {
 
 function versHex(octets: Uint8Array): string {
   return Array.from(octets, (o) => o.toString(16).padStart(2, '0')).join('')
-}
-
-function depuisHex(hex: string): Uint8Array<ArrayBuffer> {
-  const octets = new Uint8Array(hex.length / 2)
-  for (let i = 0; i < octets.length; i++) octets[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16)
-  return octets
 }

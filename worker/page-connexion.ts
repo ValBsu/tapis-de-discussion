@@ -22,7 +22,8 @@ export function pageConnexion(options: { email?: string; erreur?: string } = {})
   form { width: min(420px, 100%); background: var(--carte); border: 1px solid var(--bord); border-radius: 18px;
     padding: 32px 28px; box-shadow: 0 5px 16px rgb(20 49 39 / .1); }
   h1 { margin: 0 0 4px; font-size: 1.5rem; color: var(--vert-fonce); }
-  .sous-titre { margin: 0 0 24px; color: var(--doux); }
+  .sous-titre { margin: 0 0 12px; color: var(--doux); }
+  .aide { margin: 0 0 20px; padding: 10px 14px; border-radius: 10px; background: #e4efe8; color: var(--vert-fonce); font-size: .92rem; }
   label { display: block; font-weight: 600; margin: 16px 0 6px; }
   input { width: 100%; font: inherit; padding: 12px 14px; border: 1px solid var(--bord); border-radius: 12px; background: #fff; color: inherit; }
   input:focus { outline: 3px solid rgb(27 122 58 / .25); border-color: var(--vert); }
@@ -37,12 +38,14 @@ export function pageConnexion(options: { email?: string; erreur?: string } = {})
 <form method="post" action="/admin/connexion">
   <h1>Espace admin</h1>
   <p class="sous-titre">Tapis de discussion · statistiques d'utilisation</p>
+  <p class="aide">Même compte et même mot de passe que pour Recueil des attentes.</p>
   ${erreur}
   <label for="email">Adresse e-mail</label>
   <input id="email" name="email" type="email" autocomplete="username" required autofocus value="${email}">
   <label for="mot-de-passe">Mot de passe</label>
   <input id="mot-de-passe" name="mot_de_passe" type="password" autocomplete="current-password" required>
   <button type="submit">Se connecter</button>
+  <a class="retour" href="https://recueil-des-attentes.caa-pro.workers.dev/admin.html">Mot de passe oublié ? Le changer dans Recueil des attentes</a>
   <a class="retour" href="/">← Retour au tapis de discussion</a>
 </form>
 </body>

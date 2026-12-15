@@ -11,7 +11,7 @@
     "test:watch": "vitest",
     "deploy": "npm run build && npx --yes wrangler@4 deploy",
     "stats:migrer": "npx --yes wrangler@4 d1 migrations apply tapis-statistiques --remote",
-    "admin:compte": "node scripts/compte-admin.mjs"
+    "admin:acces": "node scripts/acces-admin.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",
