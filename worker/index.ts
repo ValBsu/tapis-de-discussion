@@ -1,33 +1,15 @@
 // Serveur du site (Worker Cloudflare).
 // - /api/evenement : reçoit les comptages anonymes envoyés par l'application ;
-// - /admin : page des statistiques, protégée par mot de passe ;
+// - /admin : page des statistiques, avec connexion par e-mail et mot de passe ;
 // - tout le reste : les fichiers de l'application (dossier dist).
 
 import { EVENEMENTS } from '../src/commun/statistiques'
+import { COOKIE_EFFACE, connecter, cookieSession, deconnecter, memeOrigine, sessionCourante } from './connexion'
 import { PAGE_ADMIN } from './page-admin'
-
-// Types minimaux de Cloudflare (évite une dépendance de plus).
-interface D1Resultat<T> {
-  results: T[]
-}
-interface D1Requete {
-  bind(...valeurs: unknown[]): D1Requete
-  run(): Promise<unknown>
-  all<T>(): Promise<D1Resultat<T>>
-}
-interface D1 {
-  prepare(sql: string): D1Requete
-  batch(requetes: D1Requete[]): Promise<D1Resultat<unknown>[]>
-}
-interface Env {
-  DB: D1
-  ASSETS: { fetch(requete: Request): Promise<Response> }
-  /** Mot de passe de /admin (secret Cloudflare : wrangler secret put ADMIN_MOT_DE_PASSE). */
-  ADMIN_MOT_DE_PASSE?: string
-}
+import { pageConnexion } from './page-connexion'
+import type { Env } from './types'
 
 const TYPES = new Set<string>(EVENEMENTS)
-const UTILISATEUR_ADMIN = 'admin'
 
 export default {
   async fetch(requete: Request, env: Env): Promise<Response> {
@@ -35,26 +17,60 @@ export default {
 
     if (pathname === '/api/evenement') return enregistrer(requete, env)
 
-    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
-      if (!(await autorise(requete, env))) {
-        return new Response('Accès réservé.', {
-          status: 401,
-          headers: { 'WWW-Authenticate': 'Basic realm="Statistiques", charset="UTF-8"', ...SANS_CACHE },
-        })
-      }
-      if (pathname === '/admin' || pathname === '/admin/') {
-        return new Response(PAGE_ADMIN, { headers: { 'Content-Type': 'text/html; charset=utf-8', ...SANS_CACHE } })
-      }
-      if (pathname === '/admin/stats.json') return statistiques(requete, env)
-      if (pathname === '/admin/export.csv') return exportCsv(env)
-      return new Response('Introuvable', { status: 404 })
-    }
+    if (pathname === '/admin' || pathname.startsWith('/admin/')) return admin(requete, env, pathname)
 
     return env.ASSETS.fetch(requete)
   },
 }
 
 const SANS_CACHE = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }
+const HTML = { 'Content-Type': 'text/html; charset=utf-8', ...SANS_CACHE }
+
+const redirection = (vers: string, cookie?: string) =>
+  new Response(null, { status: 303, headers: { Location: vers, ...SANS_CACHE, ...(cookie ? { 'Set-Cookie': cookie } : {}) } })
+
+// ---------- Espace admin ----------
+
+async function admin(requete: Request, env: Env, pathname: string): Promise<Response> {
+  if (pathname === '/admin/connexion') {
+    if (requete.method === 'POST') {
+      if (!memeOrigine(requete)) return new Response('Refusé', { status: 403 })
+      const formulaire = await requete.formData()
+      const email = String(formulaire.get('email') ?? '')
+      const resultat = await connecter(env, email, String(formulaire.get('mot_de_passe') ?? ''))
+      if (resultat.ok) return redirection('/admin', cookieSession(resultat.jeton))
+      const erreur =
+        resultat.raison === 'trop-d-essais'
+          ? 'Trop d’essais ratés. Réessayez dans 15 minutes.'
+          : 'Adresse e-mail ou mot de passe incorrect.'
+      return new Response(pageConnexion({ email, erreur }), { status: 401, headers: HTML })
+    }
+    if (await sessionCourante(requete, env)) return redirection('/admin')
+    return new Response(pageConnexion(), { headers: HTML })
+  }
+
+  if (pathname === '/admin/deconnexion') {
+    if (requete.method !== 'POST' || !memeOrigine(requete)) return new Response(null, { status: 405 })
+    await deconnecter(requete, env)
+    return redirection('/admin/connexion', COOKIE_EFFACE)
+  }
+
+  const email = await sessionCourante(requete, env)
+  if (!email) {
+    const estUnePage = pathname === '/admin' || pathname === '/admin/'
+    return estUnePage ? redirection('/admin/connexion') : new Response('Non connecté', { status: 401, headers: SANS_CACHE })
+  }
+  if (pathname === '/admin' || pathname === '/admin/') {
+    return new Response(PAGE_ADMIN.replace('{{EMAIL}}', echapperHtml(email)), { headers: HTML })
+  }
+  if (pathname === '/admin/stats.json') return statistiques(requete, env)
+  if (pathname === '/admin/export.csv') return exportCsv(env)
+  return new Response('Introuvable', { status: 404, headers: SANS_CACHE })
+}
+
+function echapperHtml(texte: string): string {
+  return texte.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c)
+}
 
 // ---------- Réception des comptages ----------
 
@@ -76,39 +92,6 @@ async function enregistrer(requete: Request, env: Env): Promise<Response> {
     .bind(jourAParis(), new Date().toISOString(), donnees.type, appareil)
     .run()
   return new Response(null, { status: 204 })
-}
-
-// ---------- Mot de passe ----------
-
-async function autorise(requete: Request, env: Env): Promise<boolean> {
-  const attendu = env.ADMIN_MOT_DE_PASSE
-  if (!attendu) return false // pas de mot de passe configuré : personne n'entre
-  const entete = requete.headers.get('Authorization') ?? ''
-  if (!entete.startsWith('Basic ')) return false
-  let identifiants: string
-  try {
-    identifiants = new TextDecoder().decode(Uint8Array.from(atob(entete.slice(6)), (c) => c.charCodeAt(0)))
-  } catch {
-    return false
-  }
-  const separation = identifiants.indexOf(':')
-  const utilisateur = identifiants.slice(0, separation)
-  const motDePasse = identifiants.slice(separation + 1)
-  return separation > 0 && utilisateur === UTILISATEUR_ADMIN && (await egauxEnTempsConstant(motDePasse, attendu))
-}
-
-/** Compare sans laisser deviner le mot de passe au temps de réponse. */
-async function egauxEnTempsConstant(a: string, b: string): Promise<boolean> {
-  const encodeur = new TextEncoder()
-  const [ha, hb] = await Promise.all([
-    crypto.subtle.digest('SHA-256', encodeur.encode(a)),
-    crypto.subtle.digest('SHA-256', encodeur.encode(b)),
-  ])
-  const va = new Uint8Array(ha)
-  const vb = new Uint8Array(hb)
-  let difference = 0
-  for (let i = 0; i < va.length; i++) difference |= (va[i] ?? 0) ^ (vb[i] ?? 0)
-  return difference === 0
 }
 
 // ---------- Dates (heure de Paris) ----------

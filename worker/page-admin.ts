@@ -31,6 +31,8 @@ export const PAGE_ADMIN = /* html */ `<!DOCTYPE html>
   .segments button { border: 0; background: none; color: var(--texte); font: inherit; padding: 6px 14px; border-radius: 7px; cursor: pointer; }
   .segments button[aria-pressed="true"] { background: var(--texte); color: var(--surface); }
   select, .bouton { font: inherit; color: var(--texte); background: var(--surface); border: 1px solid var(--trait); border-radius: 10px; padding: 7px 12px; text-decoration: none; }
+  .compte { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--texte-2); font-size: .9rem; }
+  .compte .bouton { cursor: pointer; }
   .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
   .tuile { background: var(--surface); border: 1px solid var(--trait); border-radius: 14px; padding: 14px 16px; }
   .tuile .valeur { font-size: 1.9rem; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.1; }
@@ -75,6 +77,10 @@ export const PAGE_ADMIN = /* html */ `<!DOCTYPE html>
         <button type="button" data-echelle="mois" aria-pressed="false">Mois</button>
       </div>
       <a class="bouton" href="/admin/export.csv">Exporter (CSV)</a>
+      <form method="post" action="/admin/deconnexion" class="compte">
+        <span title="Connecté">{{EMAIL}}</span>
+        <button type="submit" class="bouton">Se déconnecter</button>
+      </form>
     </div>
   </header>
 
@@ -156,6 +162,7 @@ document.querySelectorAll('[data-echelle]').forEach((b) =>
 async function charger() {
   try {
     const r = await fetch(location.origin + '/admin/stats.json?echelle=' + echelle, { cache: 'no-store' });
+    if (r.status === 401) { location.href = '/admin/connexion'; return; }
     if (!r.ok) throw new Error('Erreur ' + r.status);
     donnees = await r.json();
     $('erreur').innerHTML = '';

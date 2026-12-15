@@ -42,7 +42,13 @@ export function Accueil({ onNouveauTapis, reprise }: Props) {
         </div>
       </section>
 
-      <p className="page__mention">{ATTRIBUTION_ARASAAC}</p>
+      <footer className="accueil__pied">
+        <p className="page__mention">{ATTRIBUTION_ARASAAC}</p>
+        {/* Lien normal (pas React) : la page /admin est servie par le serveur, avec sa connexion. */}
+        <a className="accueil__admin" href="/admin">
+          Admin
+        </a>
+      </footer>
     </main>
   )
 }

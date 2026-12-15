@@ -161,6 +161,26 @@
   margin-top: 16px;
 }
 
+.accueil__pied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.accueil__admin {
+  flex-shrink: 0;
+  padding: 8px 4px; /* zone de toucher un peu plus grande que le texte */
+  font-size: 0.8rem;
+  color: var(--doux);
+  text-decoration: none;
+}
+
+.accueil__admin:hover,
+.accueil__admin:focus-visible {
+  text-decoration: underline;
+}
+
 .page__mention {
   margin: 0;
   font-size: 0.8rem;
