@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './app/App'
-import { compter } from './commun/statistiques'
+import { activerWebAnalytics, compter } from './commun/statistiques'
 import './commun/styles/global.css'
 
 const racine = document.getElementById('racine')
@@ -14,3 +14,4 @@ createRoot(racine).render(
 )
 
 compter('ouverture')
+activerWebAnalytics()

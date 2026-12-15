@@ -44,3 +44,17 @@ export function compter(type: Evenement) {
     // rien : une statistique perdue n'est pas grave
   }
 }
+
+/**
+ * Cloudflare Web Analytics : visites et pages vues, sans cookie (tableau de bord Cloudflare).
+ * Le jeton se trouve dans .env.production (VITE_CF_WEB_ANALYTICS_TOKEN). S'il est vide, rien n'est chargé.
+ */
+export function activerWebAnalytics() {
+  const jeton: string | undefined = import.meta.env.VITE_CF_WEB_ANALYTICS_TOKEN
+  if (import.meta.env.DEV || !jeton || typeof document === 'undefined') return
+  const script = document.createElement('script')
+  script.defer = true
+  script.src = 'https://static.cloudflareinsights.com/beacon.min.js'
+  script.dataset.cfBeacon = JSON.stringify({ token: jeton })
+  document.head.append(script)
+}
